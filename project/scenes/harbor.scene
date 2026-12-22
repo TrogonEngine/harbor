@@ -1,0 +1,422 @@
+{
+  "schema_version": 1,
+  "entities": [
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000001",
+      "components": {
+        "world.name": {
+          "text": "Camera 1"
+        },
+        "world.transform": {
+          "position": [
+            0,
+            1.54,
+            10.95
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000002",
+      "components": {
+        "world.name": {
+          "text": "Camera 2"
+        },
+        "world.transform": {
+          "position": [
+            -0.56,
+            1.73,
+            3.88
+          ],
+          "rotation": [
+            0,
+            -0.3287692,
+            0,
+            0.9444103
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000003",
+      "components": {
+        "world.name": {
+          "text": "Camera 3"
+        },
+        "world.transform": {
+          "position": [
+            1,
+            1.62,
+            -4.33
+          ],
+          "rotation": [
+            0,
+            0.1790296,
+            0,
+            0.9838437
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000004",
+      "components": {
+        "world.name": {
+          "text": "Camera 4"
+        },
+        "world.transform": {
+          "position": [
+            0,
+            2.5,
+            -17.4
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000005",
+      "components": {
+        "world.name": {
+          "text": "West house"
+        },
+        "world.transform": {
+          "position": [
+            -5.96,
+            0,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000006",
+      "components": {
+        "world.name": {
+          "text": "Café"
+        },
+        "world.transform": {
+          "position": [
+            -5.81,
+            0,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000007",
+      "components": {
+        "world.name": {
+          "text": "West awning"
+        },
+        "world.transform": {
+          "position": [
+            -6.2,
+            0,
+            -3
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000008",
+      "components": {
+        "world.name": {
+          "text": "Florist"
+        },
+        "world.transform": {
+          "position": [
+            -5.88,
+            0,
+            -8
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000009",
+      "components": {
+        "world.name": {
+          "text": "West corner"
+        },
+        "world.transform": {
+          "position": [
+            -6.01,
+            0,
+            -13
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000010",
+      "components": {
+        "world.name": {
+          "text": "East house"
+        },
+        "world.transform": {
+          "position": [
+            5.88,
+            0,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000011",
+      "components": {
+        "world.name": {
+          "text": "Padaria"
+        },
+        "world.transform": {
+          "position": [
+            6.01,
+            0,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000012",
+      "components": {
+        "world.name": {
+          "text": "Fruit stand"
+        },
+        "world.transform": {
+          "position": [
+            5.96,
+            0,
+            -3
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000013",
+      "components": {
+        "world.name": {
+          "text": "East balcony"
+        },
+        "world.transform": {
+          "position": [
+            5.81,
+            0,
+            -8
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000014",
+      "components": {
+        "world.name": {
+          "text": "East corner"
+        },
+        "world.transform": {
+          "position": [
+            6.2,
+            0,
+            -13
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000015",
+      "components": {
+        "world.name": {
+          "text": "West palm 1"
+        },
+        "world.transform": {
+          "position": [
+            -3.39,
+            0.103,
+            6.1
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000016",
+      "components": {
+        "world.name": {
+          "text": "West palm 2"
+        },
+        "world.transform": {
+          "position": [
+            -3.39,
+            0.103,
+            0.16
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000017",
+      "components": {
+        "world.name": {
+          "text": "West palm 3"
+        },
+        "world.transform": {
+          "position": [
+            -3.39,
+            0.103,
+            -5.22
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000018",
+      "components": {
+        "world.name": {
+          "text": "West palm 4"
+        },
+        "world.transform": {
+          "position": [
+            -3.39,
+            0.103,
+            -10.47
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000019",
+      "components": {
+        "world.name": {
+          "text": "West palm 5"
+        },
+        "world.transform": {
+          "position": [
+            -3.39,
+            0.103,
+            -15.94
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000020",
+      "components": {
+        "world.name": {
+          "text": "East palm 1"
+        },
+        "world.transform": {
+          "position": [
+            3.39,
+            0.103,
+            6.1
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000021",
+      "components": {
+        "world.name": {
+          "text": "East palm 2"
+        },
+        "world.transform": {
+          "position": [
+            3.39,
+            0.103,
+            0.16
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000022",
+      "components": {
+        "world.name": {
+          "text": "East palm 3"
+        },
+        "world.transform": {
+          "position": [
+            3.39,
+            0.103,
+            -5.22
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000023",
+      "components": {
+        "world.name": {
+          "text": "East palm 4"
+        },
+        "world.transform": {
+          "position": [
+            3.39,
+            0.103,
+            -10.47
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000024",
+      "components": {
+        "world.name": {
+          "text": "East palm 5"
+        },
+        "world.transform": {
+          "position": [
+            3.39,
+            0.103,
+            -15.94
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000025",
+      "components": {
+        "world.name": {
+          "text": "Anchored sailboat"
+        },
+        "world.transform": {
+          "position": [
+            1.68,
+            0,
+            -31
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000026",
+      "components": {
+        "world.name": {
+          "text": "West ridge brush"
+        },
+        "world.transform": {
+          "position": [
+            -29,
+            0,
+            -60
+          ]
+        }
+      }
+    },
+    {
+      "id": "683f778c-8065-49b4-82eb-000000000027",
+      "components": {
+        "world.name": {
+          "text": "East ridge brush"
+        },
+        "world.transform": {
+          "position": [
+            35,
+            0,
+            -69
+          ]
+        }
+      }
+    }
+  ]
+}

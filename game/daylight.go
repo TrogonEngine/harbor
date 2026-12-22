@@ -1,0 +1,106 @@
+package game
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/trogonengine/core"
+	"github.com/trogonengine/core/contracts/gfx"
+	"github.com/trogonengine/core/contracts/platform"
+	"github.com/trogonengine/render/environment"
+)
+
+const (
+	defaultDay = 36 * time.Second
+	evening    = 17.25
+)
+
+type dayClock struct {
+	active, paused bool
+	hour           float64
+	period         time.Duration
+}
+
+func (c *dayClock) advance(dt float64) {
+	if c.active && !c.paused {
+		c.hour = environment.WrapHour(c.hour + dt*24/c.period.Seconds())
+	}
+}
+
+func (c *dayClock) input(in *core.InputSnapshot) {
+	if c.period == 0 {
+		c.period = defaultDay
+	}
+	pressed := func(key uint16) bool { return in.Pressed(core.DeviceKeyboard, key) }
+	switch {
+	case pressed(platform.KeyR):
+		c.active, c.paused = false, false
+	case pressed(platform.KeyT):
+		c.active = !c.active
+		c.paused = false
+		if c.active {
+			c.hour = evening
+		}
+	case pressed(platform.KeyComma) || pressed(platform.KeyPeriod):
+		if !c.active {
+			c.hour = evening
+		}
+		c.active, c.paused = true, true
+		step := 1.0
+		if pressed(platform.KeyComma) {
+			step = -1
+		}
+		c.hour = environment.WrapHour(c.hour + step)
+	case c.active && pressed(platform.KeyP):
+		c.paused = !c.paused
+	default:
+		c.advance(1.0 / 60)
+	}
+}
+
+func (c dayClock) title() string {
+	if !c.active {
+		return "Harbor   /   WASD walk   ← → turn   ↑ ↓ look   /   T timelapse   /   V view   /   Café → Fruit → Flowers   /   R restart"
+	}
+	state := "pause"
+	if c.paused {
+		state = "resume"
+	}
+	m := int(c.hour*60) % 1440
+	return fmt.Sprintf("Harbor   /   %02d:%02d   /   P %s   /   , . change hour   /   T sunset   /   V view   /   Space weather", m/60, m%60, state)
+}
+
+func blend(a, b vec, t float32) vec { return a.Add(b.Sub(a).Mul(t)) }
+
+// Use the instance's red channel as the dimmer. Restore the glass
+// colour separately so a switched-off bulb still catches daylight.
+func dimmer(glow vec, red float32) *gfx.SurfaceGraph {
+	g := &gfx.SurfaceGraph{Nodes: []gfx.PixelNode{{Op: "vertex_r"}, {Op: "parameter", Value: red}}, Outputs: map[string]int{"red": 2}}
+	for i, k := range []string{"glow.red", "glow.green", "glow.blue"} {
+		g.Nodes = append(g.Nodes, gfx.PixelNode{Op: "parameter", Value: glow[i]}, gfx.PixelNode{Op: "multiply", Inputs: []int{1, len(g.Nodes) + 1}})
+		g.Outputs[k] = len(g.Nodes)
+	}
+	return g
+}
+
+func (s *harbor) switchLights(p *gfx.FramePacket, first, lights int, d environment.Daylight) {
+	for i := range p.Instances[first:] {
+		obj := &p.Instances[first+i]
+		switch obj.Material {
+		case s.lamp, s.jade, s.opal:
+			level := d.Lamps
+			if obj.Material == s.lamp && obj.Transform[13] < 2.5 {
+				level = .38 + .62*d.Lamps // sheltered pendants
+			}
+			obj.Color[0] *= level
+		}
+	}
+	for i := range p.Lights[lights:] {
+		l := &p.Lights[lights+i]
+		gain := d.Lamps
+		if l.Type == gfx.LightRect || l.Type == gfx.LightSpot && l.Direction[1] < 0 && l.Direction[0] == 0 && l.Position[1] < 2.5 {
+			gain = .38 + .62*d.Lamps
+		}
+		l.Intensity *= gain
+	}
+}

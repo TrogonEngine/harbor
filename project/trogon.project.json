@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "name": "Harbor",
+  "game_scene": "scenes/harbor.scene",
+  "startup": {
+    "scenes": [
+      "scenes/harbor.scene"
+    ],
+    "screen": ""
+  },
+  "modules": {
+    "harbor.sky": {
+      "minute": 1035,
+      "cycle": false
+    },
+    "harbor.coast": {
+      "buildings": true,
+      "ripples": true
+    },
+    "harbor.shot": {
+      "camera": false
+    }
+  }
+}
