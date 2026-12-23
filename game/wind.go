@@ -203,21 +203,27 @@ func (v *passage) wakes(stern render.Wake) []render.Wake {
 	return out
 }
 
-// The keel's radius at the resting waterline is 86% of its widest
-// ring. Convert the ellipse's implicit distance into metres along
-// its gradient for an even wash along the bow and sides.
+// Normalise the transverse distance by the local plank slope for an
+// even band of foam. The two end planes close the stern and bow.
 func (f *fleet) waterline(x, z float32) float32 {
 	d := float32(3)
 	for i := range f {
 		b := &f[i]
-		const a, c = 2.43 * .86, .77 * .86
+		const a, c = hullHalf * waterScale, hullBeam * waterScale
 		dx, dz := x-b.center[0], z-b.center[2]
 		if mgl32.Abs(dx) > a+3 || mgl32.Abs(dz) > a+3 {
 			continue
 		}
-		u, v := (dx*b.along[0]+dz*b.along[2])/a, (dx*b.across[0]+dz*b.across[2])/c
-		g := mgl32.Vec2{u / a, v / c}.Len()
-		d = min(d, (u*u+v*v-1)/(2*max(.1, g)))
+		long := dx*b.along[0] + dz*b.along[2]
+		cross := mgl32.Abs(dx*b.across[0] + dz*b.across[2])
+		width, slope := boatBreadth(min(1, max(-1, long/a)))
+		beyond := mgl32.Abs(long) - a
+		side := cross - c*width
+		if beyond > 0 && side > 0 {
+			d = min(d, mgl32.Vec2{beyond, side}.Len())
+		} else {
+			d = min(d, max(beyond, side/mgl32.Vec2{1, slope * c / a}.Len()))
+		}
 	}
 	return d
 }
@@ -225,35 +231,38 @@ func (f *fleet) waterline(x, z float32) float32 {
 // Fit the hull to the surface at both ends of the keel and across the
 // beam, then add a small leeward heel from the load on the sail.
 func (b boatPose) float(objects []gfx.Instance, height func(float32, float32) (float32, bool)) mgl32.Mat4 {
-	sample := func(axis vec, d float32) (float32, bool) {
-		p := b.center.Add(axis.Mul(d))
-		return height(p[0], p[2])
-	}
-	stern, sternOK := sample(b.along, -1.74)
-	bow, bowOK := sample(b.along, 1.74)
-	port, portOK := sample(b.across, -.57)
-	starboard, starboardOK := sample(b.across, .57)
-	y, pitch, roll := float32(seaLevel), float32(0), float32(0)
-	if sternOK && bowOK && portOK && starboardOK {
-		y = (stern + bow + port + starboard) * .25
-		pitch, roll = (stern-bow)/3.48, (port-starboard)/1.14
-	}
-	up := vec{pitch, 1, roll + .079*b.pressure}.Normalize()
-	tilt := mgl32.QuatBetweenVectors(vec{0, 1, 0}, up).Mat4()
-	pose := mgl32.Translate3D(b.center[0], y, b.center[2]).Mul4(mgl32.HomogRotate3DY(b.yaw)).Mul4(tilt).Mul4(mgl32.Translate3D(-b.x, -seaLevel, -b.z))
+	plane := marine.Waterplane{HalfLength: 1.74, HalfBeam: .57}
+	frame, _ := plane.Pose(b.center, b.yaw, .079*b.pressure, height)
+	pose := frame.Mul4(mgl32.Translate3D(-b.x, -seaLevel, -b.z))
 	for i := b.first; i < b.end; i++ {
 		objects[i].Transform = pose.Mul4(objects[i].Transform)
 	}
 	return pose
 }
 
-func (b boatPose) lightCabin(p *gfx.FramePacket, base int, glass gfx.MaterialID, level float32, pose mgl32.Mat4) {
+var runningLights = [2]vec{{1, .028, .009}, {.017, 1, .235}}
+
+// The boat points along local +X. Port faces -Z and starboard +Z.
+// Position each cone at the actual glass after buoyancy, then rotate
+// its direction with the boat. switchLights applies the dusk fade.
+func (b boatPose) lightBoat(p *gfx.FramePacket, base int, glass gfx.MaterialID, nav [2]gfx.MaterialID, level float32, pose mgl32.Mat4) {
 	for i := base + b.first; i < base+b.end; i++ {
 		o := &p.Instances[i]
 		if o.Material == glass {
 			o.Color[0] = level
 		}
+		for k, mat := range nav {
+			if mat == 0 || o.Material != mat {
+				continue
+			}
+			o.Color[0] = level
+			dir := pose.Mul4x1(mgl32.Vec4{.72, -.48, float32(2*k - 1), 0}).Vec3().Normalize()
+			p.Lights = append(p.Lights, gfx.Light{Type: gfx.LightSpot, Position: o.Transform.Col(3).Vec3(), Direction: dir, Color: runningLights[k], Intensity: .21, Range: 2.7, Radius: .044, Inner: .56, Outer: 1.18})
+		}
 	}
+	front := pose.Mul4x1(mgl32.Vec4{b.x + .576, .34, b.z, 1}).Vec3()
+	ahead := pose.Mul4x1(mgl32.Vec4{1, -.27, 0, 0}).Vec3().Normalize()
+	p.Lights = append(p.Lights, gfx.Light{Type: gfx.LightSpot, Position: front, Direction: ahead, Color: filament, Intensity: .28, Range: 2.34, Radius: .15, Inner: .67, Outer: 1.2})
 	for _, side := range []float32{-1, 1} {
 		center := pose.Mul4x1(mgl32.Vec4{b.x - .45, .42, b.z + .78*side, 1}).Vec3()
 		p.Lights = append(p.Lights, gfx.Light{Position: center, Color: filament, Intensity: .59, Range: 2.5, Radius: .38})

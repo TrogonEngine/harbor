@@ -61,3 +61,26 @@ func fernSpray() *gfx.MeshData {
 	}
 	return m
 }
+
+// Older, low-hanging blades lose some chlorophyll towards the tips.
+// UV.x runs from the narrow central rib to the edges of each frond.
+func tintCrown(m *gfx.MeshData) *gfx.MeshData {
+	stride := m.Format.Floats()
+	verts := make([]float32, 0, len(m.Vertices)/stride*gfx.MeshExtraVertexFloats)
+	for i := 0; i < len(m.Vertices); i += stride {
+		v := m.Vertices[i : i+stride]
+		edge := float32(math.Abs(float64(v[6]-.5)) * 2)
+		age := min(1, max(0, .28-v[1]))
+		light := .68 + .29*v[7] + .074*coastNoise(v[0]*8, v[2]*8)
+		c := blend(vec{.435, .864, .605}, vec{.945, .655, .322}, age*age)
+		if edge < .1 {
+			c = vec{.993, .916, .52}
+		}
+		c = c.Mul(light)
+		verts = append(verts, v...)
+		verts = append(verts, 0, 0, c[0], c[1], c[2], 1)
+	}
+	m.Vertices = verts
+	m.Format = gfx.MeshPosNormalUVTangentUV1Color
+	return m
+}

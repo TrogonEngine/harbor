@@ -60,17 +60,49 @@ func (c *dayClock) input(in *core.InputSnapshot) {
 
 func (c dayClock) title() string {
 	if !c.active {
-		return "Harbor   /   WASD walk   ← → turn   ↑ ↓ look   /   T timelapse   /   V view   /   Café → Fruit → Flowers   /   R restart"
+		return "Harbor   /   WASD walk   ← → turn   ↑ ↓ look   /   T timelapse   /   V view   /   K skiff   /   L rays   /   H terrace walk   /   J bakery walk   /   Café → Fruit → Flowers   /   R restart"
 	}
 	state := "pause"
 	if c.paused {
 		state = "resume"
 	}
 	m := int(c.hour*60) % 1440
-	return fmt.Sprintf("Harbor   /   %02d:%02d   /   P %s   /   , . change hour   /   T sunset   /   V view   /   Space weather", m/60, m%60, state)
+	return fmt.Sprintf("Harbor   /   %02d:%02d   /   P %s   /   , . change hour   /   T sunset   /   V view   /   K skiff   /   L rays   /   H terrace walk   /   J bakery walk   /   Space weather", m/60, m%60, state)
 }
 
 func blend(a, b vec, t float32) vec { return a.Add(b.Sub(a).Mul(t)) }
+
+// Use the shadowed part of the coastal mist near the player. Let the
+// daylight model supply the colour and keep the distant headlands clear.
+func (s *harbor) sunShafts(p *gfx.FramePacket) {
+	fog := &p.Environment.Fog
+	if s.noGodRays || !p.Sun.Shadows || fog.Density <= 0 ||
+		(s.clock.active && (s.clock.hour <= 6 || s.clock.hour >= 18)) {
+		return
+	}
+	elevation := -p.Sun.Direction[1]
+	gain := ease(elevation/.11) * (1 - .69*ease((elevation-.25)/.56))
+	if s.stage != nil {
+		switch s.stage.Weather.Sky {
+		case "rain", "overcast":
+			gain *= .16
+		case "clear":
+			gain *= .86
+		}
+	}
+	if gain <= 0 {
+		return
+	}
+	// Increasing the authored mist should not blow out the sunlit air.
+	gain *= min(1, .006/fog.Density)
+	fog.SunShafts = vec{1.55, 1.41, 1.26}.Mul(gain)
+	fog.SunShaftDistance = 24
+	if s.reference {
+		fog.Steps = 48
+	} else if s.stage == nil || s.stage.Quality != "low" {
+		fog.Steps = 36
+	}
+}
 
 // Use the instance's red channel as the dimmer. Restore the glass
 // colour separately so a switched-off bulb still catches daylight.
@@ -83,11 +115,14 @@ func dimmer(glow vec, red float32) *gfx.SurfaceGraph {
 	return g
 }
 
+func (s *harbor) streetFixture(mat gfx.MaterialID) bool {
+	return mat != 0 && (mat == s.lamp || mat == s.jade || mat == s.opal || mat == s.frost)
+}
+
 func (s *harbor) switchLights(p *gfx.FramePacket, first, lights int, d environment.Daylight) {
 	for i := range p.Instances[first:] {
 		obj := &p.Instances[first+i]
-		switch obj.Material {
-		case s.lamp, s.jade, s.opal:
+		if s.streetFixture(obj.Material) {
 			level := d.Lamps
 			if obj.Material == s.lamp && obj.Transform[13] < 2.5 {
 				level = .38 + .62*d.Lamps // sheltered pendants

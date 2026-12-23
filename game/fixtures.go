@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/core/contracts/gfx"
+	"github.com/trogonengine/render/surfaces"
 )
 
 const (
@@ -13,50 +14,14 @@ const (
 	awningHalf  = 17 * stripeWidth / 2
 )
 
-// Project the edges of a 4x4 grid on each face onto the rounded
-// corners of an inset box. Adjacent faces share positions and normals.
 func roundedBlock(m *gfx.MeshData, center, half vec, radius float32) {
-	inner := half.Sub(white.Mul(radius))
-	// A square corner lies (sqrt(3)-1) radii beyond the bevel. Keep
-	// separate vertices for the flat face normals at the coarser level.
-	lod := farLevel(m)
-	lod.Error = max(lod.Error, (float32(math.Sqrt(3))-1)*radius)
-	for axis := range 3 {
-		u, v := (axis+1)%3, (axis+2)%3
-		for _, side := range []float32{-1, 1} {
-			var dir vec
-			dir[u] = side
-			var normal vec
-			normal[axis] = side
-			k := uint32(len(m.Vertices) / m.Format.Floats())
-			for _, y := range []float32{-half[v], half[v]} {
-				for _, x := range []float32{-half[u], half[u]} {
-					p := center
-					p[axis] += side * half[axis]
-					p[u] += side * x
-					p[v] += y
-					m.Vertices = append(m.Vertices, p[0], p[1], p[2], normal[0], normal[1], normal[2], x, y, dir[0], dir[1], dir[2], 1)
-				}
-			}
-			lod.Indices = append(lod.Indices, k, k+1, k+3, k, k+3, k+2)
-			for j, y := range [...]float32{-half[v], -inner[v], inner[v], half[v]} {
-				for i, x := range [...]float32{-half[u], -inner[u], inner[u], half[u]} {
-					var p, q vec
-					p[axis], p[u], p[v] = side*half[axis], side*x, y
-					for a := range 3 {
-						q[a] = max(-inner[a], min(inner[a], p[a]))
-					}
-					n := p.Sub(q).Normalize()
-					t := dir.Sub(n.Mul(dir.Dot(n))).Normalize()
-					p = center.Add(q).Add(n.Mul(radius))
-					k := uint32(len(m.Vertices) / m.Format.Floats())
-					m.Vertices = append(m.Vertices, p[0], p[1], p[2], n[0], n[1], n[2], x, y, t[0], t[1], t[2], 1)
-					if i > 0 && j > 0 {
-						m.Indices = append(m.Indices, k-5, k-4, k, k-5, k, k-1)
-					}
-				}
-			}
-		}
+	tintedBlock(m, center, half, radius, white, mgl32.Vec2{})
+}
+
+func tintedBlock(m *gfx.MeshData, center, half vec, radius float32, color vec, offset mgl32.Vec2) {
+	b := surfaces.RoundedBlock{Center: center, Half: half, Radius: radius, Color: color, UVOffset: offset}
+	if err := b.AppendTo(m); err != nil {
+		panic(err)
 	}
 }
 
@@ -71,6 +36,9 @@ func stormGrate() *gfx.MeshData {
 	for _, side := range []float32{-1, 1} {
 		roundedBlock(m, vec{side * .098, .009, 0}, vec{.011, .009, .224}, .004)
 		roundedBlock(m, vec{0, .009, side * .212}, vec{.09, .009, .012}, .004)
+		for _, end := range []float32{-1, 1} {
+			roundedBlock(m, vec{side * .098, .019, end * .208}, vec{.006, .003, .006}, .002)
+		}
 	}
 	roundedBlock(m, vec{0, .006, 0}, vec{.008, .006, .208}, .003)
 	for i := -4; i <= 4; i++ {

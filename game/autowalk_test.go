@@ -10,7 +10,7 @@ import (
 )
 
 func TestAutoWalk(t *testing.T) {
-	for view, ticks := range map[string]int{"lane": 720, "market": 1080, "ferns": 360} {
+	for view, ticks := range map[string]int{"lane": 720, "market": 1080, "ferns": 360, "ascent": 840, "delivery": 600} {
 		t.Run(view, func(t *testing.T) {
 			var h harbor
 			var in core.InputSnapshot
@@ -99,5 +99,29 @@ func TestAutoWalkTakeover(t *testing.T) {
 			key == platform.KeyR && h.z != startZ {
 			t.Fatal("first manual input was lost", key)
 		}
+	}
+}
+
+func TestTerraceWalk(t *testing.T) {
+	h := harbor{camera: viewpoints["waterfront"], followWake: true, cinematic: true, lit: 1, steps: 1}
+	if err := h.startWalk("ascent"); err != nil {
+		t.Fatal(err)
+	}
+	if h.followWake || h.cinematic || h.camera != (viewpoint{}) || h.steps != 0 {
+		t.Fatal("old camera overrides tour")
+	}
+	old, look := h.cameraPose()
+	for i := 0; i < routes["ascent"].ticks; i++ {
+		h.walk(&core.InputSnapshot{})
+		eye, forward := h.cameraPose()
+		if !(eye[2] >= old[2] && eye.Sub(old).Len() < .036 && forward.Sub(look).Len() < .023 && math.Abs(float64(h.x)) < float64(stairClearance) && h.lit == 1) {
+			t.Fatal("discontinuous terrace tour", i, old, eye, look, forward)
+		}
+		old, look = eye, forward
+	}
+	h.camera = viewpoints["terrace"]
+	want, dir := h.cameraPose()
+	if old.Sub(want).Len() > .0001 || look.Sub(dir).Len() > .0001 {
+		t.Fatal("tour ended away from terrace", old, look)
 	}
 }

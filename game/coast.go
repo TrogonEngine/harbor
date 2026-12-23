@@ -20,6 +20,7 @@ func (s *harbor) quay() {
 		s.box(s.slate, cream.Mul(tint), vec{.75*float32(i) - 5.625, .018, -18.991}, vec{.369, .043, .223})
 	}
 	for _, side := range []float32{-1, 1} {
+		s.seawall(side)
 		// Each rope spans the outer posts, leaving the landing clear.
 		s.add(s.line, s.weave, cream, vec{1.5 * postSpacing * side, .556, postZ}, white, mgl32.Ident4())
 		for j := 1; j <= 2; j++ {
@@ -43,6 +44,49 @@ func (s *harbor) quay() {
 	}
 }
 
+// The boat camera can see behind the end houses. Continue the stone
+// foundation below them and turn its coping around the harbour entrance.
+func (s *harbor) seawall(side float32) {
+	at := func(x, y, z float32) vec { return vec{x * side, y, z} }
+	s.box(s.slate, vec{.53, .5, .44}, at(8.47, -.75, -3.51), vec{3.14, .742, 14.80})
+	s.box(s.slate, timber, at(8.79, .011, -16.79), vec{2.81, .043, 1.61})
+	for i := range 8 {
+		x := 6.354 + .748*float32(i)
+		s.box(s.wall, cream.Mul(.53+.042*float32(i*5%4)), at(x, -.15, -18.398), vec{.37, .19, .206})
+		s.box(s.slate, cream.Mul(.72), at(x, .068, -18.379), vec{.371, .047, .274})
+	}
+	// The outside of the breakwater is uncut granite. Keep the inside
+	// of the landing clear of both rocks and the ladder.
+	rng := rand.New(rand.NewPCG(41, uint64(7+side)))
+	for j := range 26 {
+		z := -18.44 + float32(j)*1.07
+		k := .73 + .84*rng.Float32()
+		c := vec{.31, .322, .30}.Mul(.75 + .38*rng.Float32())
+		s.add(s.outcrop, s.slate, c, at(11.94+.46*rng.Float32(), -.41, z), vec{1.07 * k, .63 * k, k}, mgl32.HomogRotate3DY(rng.Float32()*6))
+	}
+	for _, x := range []float32{7.72, 8.14} {
+		s.rod(at(x, -.92, -18.87), at(x, .34, -18.87), .024, s.zinc, timber)
+		s.rod(at(x, .34, -18.87), at(x, .34, -18.44), .024, s.zinc, timber)
+		s.rod(at(x, .34, -18.44), at(x, .096, -18.44), .024, s.zinc, timber)
+	}
+	for i := range 5 {
+		y := .006 - .22*float32(i)
+		s.rod(at(7.72, y, -18.87), at(8.14, y, -18.87), .021, s.zinc, timber)
+	}
+	// Mount warm lamps over the edge so the light reaches the water
+	// without a second source buried beneath the quay.
+	for _, x := range []float32{6.27, 10.81} {
+		p := at(x, 1.23, -18.68)
+		s.rod(at(x, .03, -18.42), at(x, 1.58, -18.42), .047, s.brass, iron)
+		s.rod(at(x, 1.53, -18.41), at(x, 1.53, -18.68), .03, s.bronze, timber)
+		s.rod(at(x, 1.53, -18.68), at(x, 1.39, -18.68), .025, s.bronze, timber)
+		s.add(s.hood, s.bronze, timber, p, white.Mul(1.26), mgl32.Ident4())
+		s.add(s.guard, s.cageMetal, white, p, white.Mul(1.26), mgl32.Ident4())
+		s.add(s.diffuser, s.opal, white, p, white.Mul(1.26), mgl32.Ident4())
+		s.lights = append(s.lights, gfx.Light{Position: p, Color: filament, Intensity: 1.92, Range: 4.95, Radius: .16})
+	}
+}
+
 func (s *harbor) waterfront() {
 	first := len(s.objects)
 	s.quay()
@@ -53,6 +97,7 @@ func (s *harbor) waterfront() {
 		s.add(trees, s.plants[2], white, vec{0, 0, coastZ}, white, mgl32.Ident4())
 	}
 	s.shore()
+	s.moorSkiff()
 	for j, x := range []float32{1.68, -7.08} {
 		z := float32(-31 - 16*j)
 		if j == 0 && s.stage != nil {
@@ -60,50 +105,21 @@ func (s *harbor) waterfront() {
 		}
 		begin := len(s.objects)
 		paint := []vec{{.047, .179, .206}, {.34, .091, .038}}[j]
-		s.add(s.hull, s.paint, paint, vec{x, -.185, z}, vec{2.43, .42, .77}, mgl32.Ident4())
-		s.add(s.strake, s.paint, cream, vec{x, -.185, z}, vec{2.43, .42, .77}, mgl32.Ident4())
-		s.add(s.hull, s.wood, timber, vec{x, .148, z}, vec{2.455, .064, .787}, mgl32.Ident4())
-		s.box(s.wood, white, vec{x - .41, .315, z}, vec{.92, .174, .524})
-		s.box(s.wall, cream, vec{x - .41, .505, z}, vec{.961, .045, .562})
-		for _, side := range []float32{-1, 1} {
-			for i := range 4 {
-				cx := x - 1.084 + .424*float32(i)
-				s.box(s.bronze, cream, vec{cx, .338, z + side*.53}, vec{.17, .105, .015})
-				s.box(s.cabin, vec{0, 1, 1}, vec{cx, .338, z + side*.548}, vec{.144, .085, .008})
-			}
-			// Follow the elliptical gunwale around the cabin to both stays.
-			var prev vec
-			for i := range 11 {
-				sn, cs := math.Sincos(math.Pi * float64(i) / 10)
-				p := vec{x + 2.32*float32(cs), .176, z + side*.733*float32(sn)}
-				rail := p.Add(vec{0, .241, 0})
-				if side > 0 || i != 0 && i != 10 {
-					s.rod(p, rail, .012, s.brass, iron)
-				}
-				if i > 0 {
-					s.rod(prev, rail, .012, s.bronze, cream)
-				}
-				prev = rail
-			}
-			for _, dx := range []float32{-.74, .74} {
-				s.rod(vec{x + dx, .413, z + side*.696}, vec{x + dx, .106, z + side*.786}, .01, s.weave, cream)
-				s.ball(s.paint, cream, vec{x + dx, .006, z + side*.797}, vec{.074, .167, .073})
-			}
-		}
+		s.fittedBoat(x, z, paint)
 		top := vec{x, 5.84, z}
-		s.rod(vec{x, 4.082, z - .861}, vec{x, 4.082, z + .861}, .017, s.wood, white)
+		s.rod(vec{x, 4.082, z - .861}, vec{x, 4.082, z + .861}, .017, s.brightwork, white)
 		for _, k := range []float32{-1, 1} {
 			s.rod(vec{x, .17, z + k*.758}, vec{x, 4.082, z + k*.861}, .011, 0, iron)
 			s.rod(vec{x, 4.082, z + k*.861}, top, .009, 0, iron)
 		}
-		s.rod(vec{x, 0, z}, top, .045, s.wood, timber)
+		s.rod(vec{x, 0, z}, top, .045, s.brightwork, timber)
 		// Lead the sheet up from the stern to the underside of the boom,
 		// leaving the space swept by the loose sail clear.
 		s.rod(vec{x - 2.23, .24, z}, vec{x - 2.33, .66, z}, .015, s.weave, cream)
 		if j != 0 {
-			s.rod(vec{x + 2.15, .27, z}, top, .018, 0, iron)
+			s.rod(vec{x + 2.15, .315, z}, top, .018, 0, iron)
 		}
-		s.rod(vec{x, .66, z}, vec{x - 2.66, .66, z}, .037, s.wood, timber)
+		s.rod(vec{x, .66, z}, vec{x - 2.66, .66, z}, .037, s.brightwork, timber)
 		// Lash the mainsail's outer corner to the boom and run its
 		// halyard to the same masthead as the forestay.
 		s.rod(vec{x - 2.62, .66, z}, vec{x - 2.62, .72 + .077*mainCut.height, z}, .013, s.weave, cream)
@@ -118,7 +134,7 @@ func (s *harbor) waterfront() {
 			s.rod(vec{x + .099, .63, z}, vec{x - .81, .21, z + .66}, .012, s.weave, cream)
 			tack := vec{x + .099 + jibCut.width, .63 + .077*jibCut.height, z}
 			s.rod(tack, vec{x + .099, 5.57, z}, .012, s.weave, cream)
-			s.rod(tack, vec{x + 2.15, .27, z}, .013, s.weave, cream)
+			s.rod(tack, vec{x + 2.15, .315, z}, .013, s.weave, cream)
 		}
 		s.add(s.sail, s.canvas, vec{.68, .285, .134}, vec{x - .1, .72, z}, white, mgl32.HomogRotate3DY(math.Pi))
 		s.rod(top, top.Add(vec{0, .44, 0}), .014, s.wood, timber)
@@ -228,7 +244,7 @@ func (s *harbor) shore() {
 				scale := .26 + .37*rng.Float32()
 				top := base.Add(vec{0, 3.85 * scale, 0})
 				s.rod(base, top, .094*scale, s.bark, white)
-				s.add(s.crown, s.leaf, vec{.079, .171, .051}, top, vec{1.62, 1.83, 1.62}.Mul(scale), mgl32.HomogRotate3DY(rng.Float32()*6))
+				s.add(s.crown, s.leaf, vec{.161, .271, .073}, top, vec{1.62, 1.83, 1.62}.Mul(scale), mgl32.HomogRotate3DY(rng.Float32()*6))
 			}
 		}
 	}

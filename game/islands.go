@@ -17,9 +17,9 @@ const coastZ = -78
 // the visible part of the shelf needs triangles, including one submerged
 // ring so waves can reveal the tide line.
 type shelf struct {
-	x, z, step float32
-	cols, rows int
-	heights    []float32
+	x, z, step   float32
+	cols, rows   int
+	heights, sky []float32
 }
 
 type summit struct{ x, z, width, depth, skew, height float32 }
@@ -74,7 +74,7 @@ func (s *harbor) islands() []*gfx.MeshData {
 	var parts []*gfx.MeshData
 	s.shelves = nil
 	add := func(x, z, step float32, cols, rows int, peaks ...summit) {
-		a := shelf{x, z, step, cols, rows, make([]float32, cols*rows)}
+		a := shelf{x: x, z: z, step: step, cols: cols, rows: rows, heights: make([]float32, cols*rows)}
 		for j := range rows {
 			for i := range cols {
 				wx, wz := x+float32(i)*step, z+float32(j)*step
@@ -91,6 +91,11 @@ func (s *harbor) islands() []*gfx.MeshData {
 		if err := landform.Erode(a.heights, cols, step, .92, 5); err != nil {
 			panic(err)
 		}
+		sky, err := landform.SkyView(a.heights, cols, step, 12)
+		if err != nil {
+			panic(err)
+		}
+		a.sky = sky
 		m := &gfx.MeshData{Label: "coastal range", Format: gfx.MeshPosNormalUVTangentUV1Color}
 		a.mesh(m)
 		parts = append(parts, m)
@@ -119,6 +124,22 @@ func (s *harbor) islands() []*gfx.MeshData {
 		summit{22, -122, 21, 15, .34, 12},
 		summit{46, -130, 30, 22, -.17, 19},
 		summit{76, -114, 42, 19, -.1, 13})
+	// The market sits in a saddle. Leave space between the two spurs
+	// for the quay, the square and its retaining walls.
+	add(-63, -14, .28, 451, 342,
+		summit{-35, 18, 21, 23, .06, 9.6},
+		summit{-26, 42, 24, 24, .27, 14.1},
+		summit{-11, 51, 23, 19, .11, 10.7},
+		summit{9, 53, 22, 25, -.29, 9.3},
+		summit{29, 42, 20, 27, -.18, 14.8},
+		summit{37, 17, 23, 25, -.14, 11.6})
+	add(-153, 80, .94, 326, 111,
+		summit{-87, 127, 56, 41, .1, 23},
+		summit{-45, 122, 45, 31, -.17, 31},
+		summit{-20, 118, 27, 24, .26, 21},
+		summit{5, 130, 44, 38, -.03, 18},
+		summit{46, 114, 41, 25, .18, 28},
+		summit{84, 130, 53, 36, -.09, 20})
 	return parts
 }
 
@@ -144,18 +165,18 @@ func (a shelf) mesh(m *gfx.MeshData) {
 			green := coverFraction(x, y, z, slope[1])
 			granite := coastNoise(x*2.6-.22*y, z*1.7+.4*y)
 			seam := coastNoise(x*.48, y*3.7+x*.64+z*.22)
-			// Warm reflected daylight on the edges of the granite ribs,
-			// cool skylight on the unexposed faces.
-			relief := max(0, -n[0]*.71+n[1]*.55+.18*n[2])
-			stone := vec{.102, .109, .122}.Add(vec{.253, .177, .105}.Mul(relief)).Mul(.8 + .092*grain + .18*patch + .15*granite + .31*seam)
-			canopy := vec{.051, .105, .053}.Add(vec{.022, .032, .012}.Mul(patch)).Mul(.92 + .39*grain)
+			// Vary mineral colour along inclined bedding planes. Reserve
+			// directional highlights for the moving sun and the normal map.
+			vein := ease(.45 + 1.65*seam + .52*granite)
+			stone := blend(vec{.127, .143, .154}, vec{.29, .226, .175}, vein).Mul(.87 + .13*grain + .23*patch + .16*granite)
+			canopy := vec{.033, .078, .049}.Add(vec{.018, .03, .008}.Mul(patch)).Mul(.92 + .35*grain)
 			c := stone.Mul(1 - green).Add(canopy.Mul(green))
 			// Screen the sky in gullies at two scales.
 			for _, r := range []int{1, span} {
 				cover := (a.heights[k-r] + a.heights[k+r] + a.heights[k-r*w] + a.heights[k+r*w] - 4*y) / (4 * float32(r) * a.step)
 				c = c.Mul(min(1.24, max(.45, 1-.69*cover)))
 			}
-			c = c.Mul((.29 + .71*ease((y+.38)*2.1)) * (.62 + .52*slope[1] - .37*slope[0]))
+			c = c.Mul((.26 + .74*ease((y+.38)*2.1)) * (.28 + .79*a.sky[k]))
 			ids[k] = uint32(len(m.Vertices)/gfx.MeshExtraVertexFloats) + 1
 			m.Vertices = append(m.Vertices, x, y, z-coastZ, n[0], n[1], n[2], x, z, t[0], t[1], t[2], -1, 0, 0, c[0], c[1], c[2], 1)
 			nw, sw, se, ne := ids[k-w-1], ids[k-1], ids[k], ids[k-w]
@@ -173,8 +194,10 @@ func coverFraction(x, y, z, up float32) float32 {
 	return ease(.48+4*density) * ease((y+.2)*2.1)
 }
 
-// Bake the two nearby forests into a pair of cutout meshes. Each crown
-// has two intersecting sprays with darker stems and sunlit tips.
+// Two bent, intersecting leaf sprays per crown. A shared centre column
+// rounds the canopy and the root stays fixed as the wind moves its tips.
+const sprayVertices = 9
+
 func (a shelf) forest() *gfx.MeshData {
 	m := &gfx.MeshData{Label: "coastal forest", Format: gfx.MeshPosNormalUVTangentUV1Color}
 	if a.step > .3 {
@@ -199,9 +222,10 @@ func (a shelf) forest() *gfx.MeshData {
 				continue
 			}
 			h := (.57 + .83*rng.Float32()) * (.47 + .49*cover + .18*coastNoise(x*.43, z*.58))
-			width := h * (1.21 + .66*rng.Float32())
+			width := h * (1.09 + .68*rng.Float32())
 			warm := rng.Float32()
-			tint := vec{.58 + .6*warm, .84 + .24*warm, .69 - .22*warm}
+			grove := coastNoise(x*.26, z*.27)
+			tint := vec{.37 + .39*warm, .49 + .21*warm, .69 - .21*warm}.Mul((.39 + .61*a.sky[k]) * (.92 + .25*grove))
 			angle := rng.Float64()*math.Pi/2 - math.Pi/4
 			for b := range 2 {
 				sn, cs := math.Sincos(angle + float64(b)*math.Pi/2)
@@ -209,15 +233,22 @@ func (a shelf) forest() *gfx.MeshData {
 				side := vec{-t[2], 0, t[0]}
 				tip := h * (.86 + .29*rng.Float32())
 				start := uint32(len(m.Vertices) / gfx.MeshExtraVertexFloats)
-				for q := range 4 {
-					u, v := float32(q%2), float32(q/2)
-					p := vec{x, y - .14 + tip*v, z - coastZ}.Add(t.Mul((u - .5) * width)).Add(side.Mul(tip * .22 * v))
-					normal := side.Add(t.Mul(u - .5)).Add(vec{0, .16 + v, 0}).Normalize()
+				for q := range sprayVertices {
+					u, v := float32(q%3)*.5, float32(q/3)*.5
+					edge := 2*u - 1
+					arch := 1 - edge*edge
+					lift := tip * v * (.83 + .17*arch + edge*(warm-.5)*.21)
+					p := vec{x, y - .14 + lift, z - coastZ}.Add(t.Mul(edge * width * (.36 + .16*v)))
+					p = p.Add(side.Mul(tip * v * (.11 + .48*arch*(1.35-v))))
+					normal := side.Mul(.72).Add(t.Mul(edge * .85)).Add(vec{0, .14 + v*1.16, 0}).Normalize()
 					tangent := t.Sub(normal.Mul(normal.Dot(t))).Normalize()
-					c := tint.Mul(.29 + v*.94)
+					c := tint.Mul((.23 + v*.83) * (.80 + .2*arch))
 					m.Vertices = append(m.Vertices, p[0], p[1], p[2], normal[0], normal[1], normal[2], u, v, tangent[0], tangent[1], tangent[2], 1, 0, 0, c[0], c[1], c[2], 1)
+					if q%3 != 0 && q >= 3 {
+						end := start + uint32(q)
+						m.Indices = append(m.Indices, end-4, end-3, end-1, end-1, end-3, end)
+					}
 				}
-				m.Indices = append(m.Indices, start, start+1, start+2, start+2, start+1, start+3)
 			}
 		}
 	}
@@ -274,6 +305,20 @@ func (s *harbor) coastalMaterial(r *render.Renderer) error {
 		return err
 	}
 	maps, err := set.Upload(r)
+	if err != nil {
+		return err
+	}
+	// Reuse the quarry grain on cut stone, balancing the warm rock
+	// scan to a neutral limestone before applying each block's tint.
+	gain := vec{2.03, 3.08, 5.06}
+	if s.painted {
+		gain = white
+	}
+	s.limestone, err = r.CreateMaterial(&gfx.MaterialDesc{
+		Label: "worn promenade stone", Textures: maps,
+		Params:  gfx.MaterialParams{BaseColor: gain.Vec4(1), Roughness: .87, NormalScale: .31},
+		Surface: &gfx.SurfaceGraph{UVScale: .81, Detail: .18},
+	})
 	if err != nil {
 		return err
 	}

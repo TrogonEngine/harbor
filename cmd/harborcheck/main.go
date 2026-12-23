@@ -22,6 +22,7 @@ type metrics struct {
 	Adapter                                           string
 	Width, Height, Frames                             int
 	GPUStart, GPUFinal, GPUPeak, HeapStart, HeapFinal uint64
+	ShadowPagesPeak, ShadowOverflowPeak               int
 	DroppedMips, OverBudget                           uint64
 	P50MS, P95MS, P99MS, MaxMS                        float64
 }

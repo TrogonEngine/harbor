@@ -19,13 +19,14 @@ type measurements struct {
 	Adapter                                           string
 	Width, Height, Frames                             int
 	GPUStart, GPUFinal, GPUPeak, HeapStart, HeapFinal uint64
+	ShadowPagesPeak, ShadowOverflowPeak               int
 	DroppedMips, OverBudget                           uint64
 	ShoreCells                                        int
 	GI                                                render.GIWork
 	P50MS, P95MS, P99MS, MaxMS                        float64
 }
 
-func (m *measurements) observe(stats gfx.RenderStats) {
+func (m *measurements) observe(stats gfx.RenderStats, shadows render.VirtualShadowStats) {
 	if m.Frames == 0 {
 		var heap runtime.MemStats
 		runtime.ReadMemStats(&heap)
@@ -33,6 +34,8 @@ func (m *measurements) observe(stats gfx.RenderStats) {
 		m.GPUStart = stats.Memory.Total
 	}
 	m.Frames++
+	m.ShadowPagesPeak = max(m.ShadowPagesPeak, shadows.Pages)
+	m.ShadowOverflowPeak = max(m.ShadowOverflowPeak, shadows.OverflowLights)
 	m.GPUFinal = stats.Memory.Total
 	m.GPUPeak = max(m.GPUPeak, m.GPUFinal)
 	m.DroppedMips, m.OverBudget = stats.Memory.DroppedMips, stats.Memory.OverBudget

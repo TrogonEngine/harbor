@@ -182,11 +182,11 @@ func TestHarborLampOrigins(t *testing.T) {
 			bulbs++
 		}
 	}
-	if lanterns != 10 {
-		t.Fatalf("expected 10 doorway lanterns, got %d", lanterns)
+	if lanterns != 14 {
+		t.Fatalf("expected 10 doorway and 4 square lanterns, got %d", lanterns)
 	}
-	if bulbs != 4*15+4+7 {
-		t.Fatalf("expected 60 string bulbs, 4 signs and 7 downlights, got %d", bulbs)
+	if bulbs != 4*15+8+7 {
+		t.Fatalf("expected 60 string bulbs, 8 sign lamps and 7 downlights, got %d", bulbs)
 	}
 }
 
@@ -226,7 +226,7 @@ func TestMarketTour(t *testing.T) {
 	}
 }
 
-// The four sign spots and ten green uplights each need a shadow face.
+// The eight sign spots and ten green uplights each need a shadow face.
 func TestHarborShadowCoverage(t *testing.T) {
 	h := harbor{shops: [4]gfx.MaterialID{1, 2, 3, 4}, market: [4]gfx.MaterialID{5, 6, 7, 8}}
 	h.populate()
@@ -272,7 +272,7 @@ func TestHarborShadowCoverage(t *testing.T) {
 				t.Fatal("unexpected shadowed point light in street")
 			}
 		}
-		if windows != 10 || strings != 4 || pendants != 7 || signs != 4 || palms != 2*len(palmRows) || lanterns != len(stations) || faces > 4*render.MaxShadowSlots {
+		if windows != 10 || strings != 4 || pendants != 7 || signs != 8 || palms != 2*len(palmRows) || lanterns != len(stations) || faces > 4*graphicsConfig("", 8, false, false).LocalShadowLayers {
 			t.Fatalf("%d lit: %d windows, %d strings, %d downlights, %d signs, %d palms, %d lanterns, %d faces", lit, windows, strings, pendants, signs, palms, lanterns, faces)
 		}
 	}
@@ -281,12 +281,12 @@ func TestHarborShadowCoverage(t *testing.T) {
 func TestPalmPromenade(t *testing.T) {
 	for _, side := range []float32{-1, 1} {
 		for _, z := range palmRows {
-			h := harbor{z: z, bark: 1, jade: 2, rim: 3, strip: 4, trunk: 5}
+			h := harbor{z: z, bark: 1, jade: 2, rim: 3, bed: 4, trunk: 5}
 			h.streetPalm(side, z, 7, 1)
 			parts := map[gfx.MeshID]bool{}
 			for _, obj := range h.objects {
 				switch obj.Mesh {
-				case h.trunk, h.rim, h.strip:
+				case h.trunk, h.rim, h.bed:
 					pos := obj.Transform.Col(3)
 					if pos[0] != side*palmX || pos[2] != z || obj.Transform[4] != 0 || obj.Transform[6] != 0 {
 						t.Fatal("off-centre planter or leaning trunk", pos)

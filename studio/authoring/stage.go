@@ -36,7 +36,7 @@ func (Plugin) Build(app *core.App) error {
 func choice[T string | int | bool](id, label, unit string, def T, values ...T) module.Field {
 	f := module.Field{ID: id, Label: label, Default: def, Unit: unit}
 	switch id {
-	case "radius", "density", "ripples", "reflection", "buildings", "quality", "adaptive", "proxy", "gi":
+	case "radius", "density", "ripples", "reflection", "buildings", "quality", "adaptive", "proxy", "gi", "puddles":
 		f.PerPlatform = true
 	}
 	for _, v := range values {
@@ -80,6 +80,7 @@ func Pages() []module.Page {
 			choice("duration", "Time between keys", "s", 6, 1, 2, 3, 4, 6, 8, 10, 15, 20, 30),
 			choice("transition", "Middle transition", "", "smooth", "smooth", "cut"),
 			choice("quality", "Quality", "", "high", "low", "high", "reference"),
+			choice("puddles", "Puddle reflections", "%", harborstage.DefaultPuddlePercent, 0, 25, 50, 75, harborstage.DefaultPuddlePercent, 100),
 			choice("adaptive", "Adaptive resolution in standalone player", "", false, false, true),
 			choice("proxy", "Automatic bounce geometry", "", false, false, true),
 			choice("gi", "Indirect light (Vulkan)", "", false, false, true),
@@ -129,6 +130,7 @@ func (target Target) Snapshot(w *core.World, cfg project.Settings) ([]byte, erro
 			s.AutoProxies = v["proxy"].Value.(bool)
 			s.GI = v["gi"].Value.(bool)
 			s.Quality = v["quality"].Value.(string)
+			s.PuddleReflections = number("puddles") / 100
 			for i := range s.Camera {
 				s.Camera[i].Seconds = float32(i) * number("duration")
 			}

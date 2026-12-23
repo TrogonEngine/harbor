@@ -97,7 +97,7 @@ func (s *harbor) drawGroups(instances []gfx.Instance, lights []gfx.Light) {
 		for i := g.first; i < g.last; i++ {
 			o := &instances[i]
 			o.Transform = g.model.Mul4(o.Transform)
-			if o.Material == s.lamp || o.Material == s.opal || o.Material == s.jade {
+			if s.streetFixture(o.Material) {
 				o.Color[0] *= g.lamp.Intensity
 			}
 		}

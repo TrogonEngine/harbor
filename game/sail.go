@@ -53,6 +53,20 @@ func sailInfluence(x, y float32) gfx.Influence {
 	return gfx.Influence{Joints: [4]uint16{a, b, c}, Weights: [4]float32{max(0, 1-x-y), x, y}}
 }
 
+// Diagonal puckers spread from the two bottom reinforcements. Their
+// amplitude vanishes along the three edges, leaving the boltrope fixed.
+// These small folds ride on the physical net's much larger deflections.
+func (cut sailCut) gather(x, y float32) float32 {
+	a, b, h := cut.width*x, cut.width*(1-y-x), cut.height*y
+	mask := ease(a/.12) * ease(b/.13) * ease(h/.14)
+	radial := func(across, up float32) float64 {
+		f := float64(up + .32)
+		phase := float64(across) / (f + .4)
+		return math.Exp(-.88*f-.56*float64(across)) * (math.Sin(22*phase+1.7*f) + .46*math.Sin(33*phase-1.3*f))
+	}
+	return mask * float32(.008*radial(a, h)-.009*radial(b, h))
+}
+
 // Retain the raised seams, hems and UVs on the dense mesh. The palettes
 // rotate the tangent basis and the seam relief with the underlying cloth.
 func sailcloth(cut sailCut) *gfx.MeshData {
@@ -60,13 +74,13 @@ func sailcloth(cut sailCut) *gfx.MeshData {
 	if cut.jib {
 		m.Label = "canvas jib"
 	}
-	const n = 32
+	const n = 48
 	type row struct{ v, shade, ridge float32 }
 	rows := []row{{0, .53, 0}, {.009, .6, .003}, {.011, 1, 0}}
 	for panel := range 7 {
 		v := float32(panel+1) / 7
-		for i := 5; i > 0; i-- {
-			rows = append(rows, row{v - float32(i)/42, 1, 0})
+		for i := 9; i > 0; i-- {
+			rows = append(rows, row{v - float32(i)/70, 1, 0})
 		}
 		if panel < 6 {
 			rows = append(rows, row{v - .004, 1, 0}, row{v, .62, .004}, row{v + .004, 1, 0})
@@ -79,7 +93,16 @@ func sailcloth(cut sailCut) *gfx.MeshData {
 			u := float32(i) / n
 			x := u * (1 - v)
 			p := cut.point(x, v)
-			p[2] = section.ridge
+			p[2] = section.ridge + cut.gather(x, v)
+			// Derive the frame in cloth coordinates so the changing
+			// spacing near the masthead cannot amplify the folds.
+			const step = .001
+			dx := (cut.gather(x+step, v) - cut.gather(x-step, v)) / (2 * step * cut.width)
+			dy := (cut.gather(x, v+step) - cut.gather(x, v-step)) / (2 * step * cut.height)
+			prev, next := rows[max(0, j-1)], rows[min(j+1, len(rows)-1)]
+			dy += (next.ridge - prev.ridge) / ((next.v - prev.v) * cut.height)
+			tangent := vec{1, 0, dx}.Normalize()
+			normal := vec{-dx, -dy, 1}.Normalize()
 			m.Skin = append(m.Skin, sailInfluence(x, v))
 			shade := section.shade
 			// Dark doubled hems and overlapping corner patches. Tint
@@ -89,7 +112,12 @@ func sailcloth(cut sailCut) *gfx.MeshData {
 			corner := min(v*cut.height+edge, (1-v)*cut.height)
 			shade *= .81 + .19*ease((corner-.31)/.075)
 			shade *= .83 + .17*ease((corner-.145)/.04)
-			m.Vertices = append(m.Vertices, p[0], p[1], p[2], 0, 0, 1, x*4, v*8, 1, 0, 0, 1, 0, 0, shade, shade, shade, 1)
+			// Cloth from alternating bolts weathers at different rates.
+			panel := int(v * 7)
+			fade := .87 + .034*float32((panel*3+1)%5) + .073*coastNoise(x*8, v*12)
+			stain := 1 - ease(min(edge+.14, v*cut.height)/.41)
+			shade *= fade * (1 - .14*stain)
+			m.Vertices = append(m.Vertices, p[0], p[1], p[2], normal[0], normal[1], normal[2], x*4, v*8, tangent[0], tangent[1], tangent[2], 1, 0, 0, shade, shade*(1-.055*stain), shade*(1-.2*stain), 1)
 			if i*j > 0 {
 				k := uint32(j*(n+1) + i)
 				a, b, c := k-n-2, k-n-1, k-1
