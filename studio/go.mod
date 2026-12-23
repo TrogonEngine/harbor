@@ -4,8 +4,8 @@ go 1.27.1
 
 require (
 	github.com/go-gl/mathgl v1.2.0
-	github.com/trogonengine/core v0.2.2-0.20261223184221-cc6a6f427404
-	github.com/trogonengine/editor v0.1.2-0.20261223190518-3d0172a9b8ca
+	github.com/trogonengine/core v0.2.2-0.20261223202418-4eff05723e50
+	github.com/trogonengine/editor v0.1.2-0.20261223203920-0b54f581488c
 	github.com/trogonengine/harbor v0.0.0
 )
 
@@ -20,7 +20,7 @@ require (
 	github.com/mlange-42/ark v0.8.3 // indirect
 	github.com/qmuntal/gltf v0.29.0 // indirect
 	github.com/trogonengine/animation v0.1.2-0.20261223184115-c80ddbf21acf // indirect
-	github.com/trogonengine/assets v0.2.1-0.20261223185444-2e3d417a0a23 // indirect
+	github.com/trogonengine/assets v0.2.1-0.20261223202641-61582e0170a2 // indirect
 	github.com/trogonengine/audio v0.1.1-0.20261221181543-feb5eafed152 // indirect
 	github.com/trogonengine/audio3d v0.1.0 // indirect
 	github.com/trogonengine/canvas v0.1.0 // indirect
@@ -30,15 +30,15 @@ require (
 	github.com/trogonengine/gpu v0.1.1-0.20261223184117-47b38ca6b6dd // indirect
 	github.com/trogonengine/mixer v0.1.0 // indirect
 	github.com/trogonengine/mods v0.1.0 // indirect
-	github.com/trogonengine/physics v0.1.2-0.20261223185915-52f4fd01eaf3 // indirect
-	github.com/trogonengine/platform v0.56.1-0.20261223184221-89c881208921 // indirect
+	github.com/trogonengine/physics v0.1.2-0.20261223202732-5e8eff1adc5d // indirect
+	github.com/trogonengine/platform v0.56.1-0.20261223202449-076615aba4f9 // indirect
 	github.com/trogonengine/procedural v0.1.0 // indirect
-	github.com/trogonengine/render v0.1.2-0.20261223190027-5353ffc02e93 // indirect
+	github.com/trogonengine/render v0.1.2-0.20261223203242-7a2fbe4efd84 // indirect
 	github.com/trogonengine/shader v0.22.9-0.20261221153513-71211c0b575c // indirect
 	github.com/trogonengine/text v0.1.1 // indirect
 	github.com/trogonengine/ui v0.0.0-20261221184452-d39a9c2061fd // indirect
 	github.com/trogonengine/ui/style v0.0.0-20261221184452-d39a9c2061fd // indirect
-	github.com/trogonengine/worlds v0.1.2-0.20261223190141-b0d864d6cada // indirect
+	github.com/trogonengine/worlds v0.1.2-0.20261223202816-952600266914 // indirect
 	golang.org/x/image v0.45.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
