@@ -12,12 +12,12 @@ github.com/trogonengine/goffi v0.6.9-0.20261221175308-7685795abdbd h1:JEQxgVIynm
 github.com/trogonengine/goffi v0.6.9-0.20261221175308-7685795abdbd/go.mod h1:AsD9egBMHyxyw3kzhBr1BKsmd+fgwitZ7tapj+pN/UM=
 github.com/trogonengine/gpu v0.1.1-0.20261223184117-47b38ca6b6dd h1:0JOtIwpwRsTdz5ZXGIl3j1W6kkVxh9S8uaGHDfGHiFw=
 github.com/trogonengine/gpu v0.1.1-0.20261223184117-47b38ca6b6dd/go.mod h1:QiCD7MflLlXAadaBNHFC9JuuCqpsRn56io4mepXBDss=
-github.com/trogonengine/physics v0.1.2-0.20261223202732-5e8eff1adc5d h1:LHCh71LnTvzMa3z22W7YxIDMYmZu5vph/SXKI0a3HYM=
-github.com/trogonengine/physics v0.1.2-0.20261223202732-5e8eff1adc5d/go.mod h1:akyi7UF3iH+idPKGC3zSPHxh7KjhvhKdw4e7J8CgfAA=
+github.com/trogonengine/physics v0.1.2-0.20261223211435-a459f16d464c h1:KEWgfMsEobJSM6WwLXlvR+nF8iOrrt3RcPQkYFJ01WY=
+github.com/trogonengine/physics v0.1.2-0.20261223211435-a459f16d464c/go.mod h1:akyi7UF3iH+idPKGC3zSPHxh7KjhvhKdw4e7J8CgfAA=
 github.com/trogonengine/platform v0.56.1-0.20261223202449-076615aba4f9 h1:Kamxq0aoBESuNesLc4DM9Dq6BsZcM890E+3ptacAjRM=
 github.com/trogonengine/platform v0.56.1-0.20261223202449-076615aba4f9/go.mod h1://0AFNT9VlaqTvI1KQH3ngKs6yUb5NHy8eBZKAYluiA=
-github.com/trogonengine/render v0.1.2-0.20261223203242-7a2fbe4efd84 h1:l3WXckMu48SWPDuca9EbF4r5nA/f3pxJ8bb8XHnOfiQ=
-github.com/trogonengine/render v0.1.2-0.20261223203242-7a2fbe4efd84/go.mod h1:1WDBwVZe7YYm5fr7FJhAPY9Zb4gz6vIi9Ci2sEz1iSA=
+github.com/trogonengine/render v0.1.2-0.20261223211135-4c053dc0c07a h1:jVIR6urLexEko+MCbcePFACg/+r/iCFI5bkQ9wAMjC4=
+github.com/trogonengine/render v0.1.2-0.20261223211135-4c053dc0c07a/go.mod h1:1WDBwVZe7YYm5fr7FJhAPY9Zb4gz6vIi9Ci2sEz1iSA=
 github.com/trogonengine/shader v0.22.9-0.20261221153513-71211c0b575c h1:beU+Ip4+nZKmXqsFLqtZkzyADYIy6s4ym2mxxgrPLv0=
 github.com/trogonengine/shader v0.22.9-0.20261221153513-71211c0b575c/go.mod h1:tR5IY0cqL53eEB949soepbo3reE009/Xd/W7OEhY2cY=
 golang.org/x/sys v0.47.0 h1:o7XGOvZQCADBQQ4Y7VNq2dRWQR7JmOUW8Kxx4ZsNgWs=
