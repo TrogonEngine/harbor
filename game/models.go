@@ -46,6 +46,29 @@ func revolved(name string, steps, rows int, section func(int, float64) ring) *gf
 }
 
 func (s *harbor) models(r *render.Renderer) error {
+	for i, part := range skiffMeshes() {
+		id, err := r.CreateMesh(part.MeshData)
+		if err != nil {
+			return err
+		}
+		s.skiff.parts[i] = id
+	}
+	for i, part := range bicycleMeshes() {
+		id, err := r.CreateMesh(part.MeshData)
+		if err != nil {
+			return err
+		}
+		s.bike[i] = id
+	}
+	for i := range s.walkway {
+		path, err := mosaicWalk(i)
+		if err != nil {
+			return err
+		}
+		if s.walkway[i], err = r.CreateMesh(path); err != nil {
+			return err
+		}
+	}
 	for i, part := range s.islands() {
 		id, err := r.CreateMesh(part)
 		if err != nil {
@@ -68,11 +91,31 @@ func (s *harbor) models(r *render.Renderer) error {
 	if err != nil {
 		return err
 	}
+	foyer, err := render.RecessedDisplay(.944, 1.55, .54, 2.05)
+	if err != nil {
+		return err
+	}
 	for _, part := range []struct {
 		id   *gfx.MeshID
 		data *gfx.MeshData
 	}{
 		{&s.display, recess},
+		{&s.skiff.painter, skiffPainter()},
+		{&s.signFrame, boardFrame()},
+		{&s.signArm, boardBracket()},
+		{&s.signBrass, boardFittings()},
+		{&s.signShade, boardShade()},
+		{&s.front.foyer, foyer},
+		{&s.front.casing, doorCasing()},
+		{&s.front.leaf, panelDoor()},
+		{&s.front.trim, doorBeads()},
+		{&s.front.arch, fanlightArch()},
+		{&s.front.fan, fanlightBars()},
+		{&s.front.diffuser, frostedFanlight()},
+		{&s.front.step, threshold()},
+		{&s.front.frame, displayFrame()},
+		{&s.front.lip, displaySill()},
+		{&s.front.corners, displayCorners()},
 		{&s.room, room},
 		{&s.frameWood, windowSash()},
 		{&s.drapes, curtains(false)},
@@ -94,6 +137,18 @@ func (s *harbor) models(r *render.Renderer) error {
 		{&s.kerb, kerbStone()},
 		{&s.grate, stormGrate()},
 		{&s.shutter, shutterSlats()},
+		{&s.gables, shopGables()},
+		{&s.ridge, ridgeTiles()},
+		{&s.doors, chapelDoors()},
+		{&s.pull, doorPulls()},
+		{&s.casing, portalStone()},
+		{&s.flight, stairStone()},
+		{&s.risers, stairRisers()},
+		{&s.handrail, stairRail()},
+		{&s.bell, towerBell()},
+		{&s.belfryArch, belfryArch()},
+		{&s.spire, towerCap()},
+		{&s.oculus, turned("oculus surround", 40, ring{.41, 0}, ring{.52, 0}, ring{.52, .06}, ring{.49, .08}, ring{.47, .126}, ring{.42, .126}, ring{.41, .12}, ring{.39, .018}, ring{.41, 0})},
 		{&s.chair, bentwood()},
 		{&s.cane, turned("cane seat", 40, ring{.192, .444}, ring{.193, .464}, ring{.177, .471}, ring{.001, .465})},
 		{&s.pedestal, turned("cast pedestal", 32, ring{.232, 0}, ring{.241, .012}, ring{.234, .03}, ring{.186, .046}, ring{.103, .054}, ring{.077, .073}, ring{.064, .121}, ring{.073, .134}, ring{.07, .154}, ring{.047, .166}, ring{.039, .603}, ring{.054, .616}, ring{.055, .631}, ring{.102, .685}, ring{.164, .7}, ring{.164, .72})},
@@ -108,8 +163,10 @@ func (s *harbor) models(r *render.Renderer) error {
 		{&s.trunk, palmTrunk()},
 		{&s.fern, fernSpray()},
 		{&s.rim, treeSurround()},
-		{&s.strip, turned("green light channel", 96, ring{.51, .018}, ring{.513, .022}, ring{.513, .04}, ring{.51, .044})},
-		{&s.bed, turned("mulch", 32, ring{.449, .074}, ring{.426, .087}, ring{.26, .094}, ring{.151, .117}, ring{.084, .122})},
+		{&s.bed, palmBed()},
+		{&s.litter, fallenLeaves()},
+		{&s.bezel, turned("uplight bezel", 40, ring{.067, -.038}, ring{.067, .006}, ring{.083, .012}, ring{.085, .018}, ring{.082, .022}, ring{.063, .022}, ring{.061, .024}, ring{.061, .029}, ring{.057, .031}, ring{.054, .028}, ring{.054, .01})},
+		{&s.lens, turned("uplight lens", 40, ring{.056, -.011}, ring{.054, -.004}, ring{.046, -.001}, ring{.001, 0})},
 		{&s.loaf, scoredBread(false)},
 		{&s.baguette, scoredBread(true)},
 		{&s.welt, turned("woven rim", 32, ring{.965, -1}, ring{1, -.9}, ring{1.026, 0}, ring{1, .9}, ring{.965, 1}, ring{.954, 0})},
@@ -127,11 +184,21 @@ func (s *harbor) models(r *render.Renderer) error {
 			-1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, -1,
 		}, Indices: []uint32{0, 1, 2, 0, 2, 3}}},
 		{&s.branch, branchMesh()},
+		{&s.nursery[0], bougainvillea()},
+		{&s.nursery[1], ribbonPlant()},
+		{&s.nursery[2], pothos()},
+		{&s.nursery[3], monstera()},
+		{&s.nursery[4], hangingPothos()},
+		{&s.nursery[5], strelitzia()},
+		{&s.clayPot[0], terracottaPot(false)},
+		{&s.clayPot[1], terracottaPot(true)},
 		{&s.sail, sailcloth(mainCut)},
 		{&s.jib, sailcloth(jibCut)},
 		{&s.pennant, mastPennant()},
-		{&s.hull, turned("keel", 32, ring{.33, -1}, ring{.86, -.57}, ring{1, .69}, ring{.96, .83}, ring{.02, .71})},
-		{&s.strake, turned("hull stripe", 32, ring{.953, .187}, ring{.96, .194}, ring{.979, .365}, ring{.974, .372})},
+		{&s.hull, hullMesh()},
+		{&s.strake, hullTrim()},
+		{&s.deck, boatDeck()},
+		{&s.coachroof, cabinRoof()},
 	} {
 		id, err := r.CreateMesh(part.data)
 		if err != nil {
@@ -164,22 +231,25 @@ func branchMesh() *gfx.MeshData {
 	return m
 }
 
+// A whole plant shares one draw, one pivot and one contact spring.
 func (s *harbor) shrub(p vec, k float32, plant int, angle float32) {
-	for j := range 4 {
-		a := angle + float32(j)*2.4
-		rot := mgl32.HomogRotate3DY(a).Mul4(mgl32.HomogRotate3DX(.17*float32(j) - .18))
-		mat := s.plants[plant]
-		if j == 2 && plant == 0 {
-			mat = s.plants[2]
-		}
-		s.add(s.branch, mat, white.Mul(.83+float32(j)*.11), p, vec{1.05, .87 + float32(j%2)*.18, 1}.Mul(k), rot)
+	sn, cs := math.Sincos(float64(3 * angle))
+	c := vec{1 + .09*float32(cs), .97 + .08*float32(sn), 1 - .14*float32(cs)}
+	scale := vec{1 + .09*float32(sn), 1 + .08*float32(cs), 1 - .08*float32(sn)}
+	mat := s.leaf
+	switch plant {
+	case 1, 5:
+		mat = s.striped
+	case 3:
+		mat = s.waxy
 	}
+	s.add(s.nursery[plant], mat, c, p, scale.Mul(k), mgl32.HomogRotate3DY(angle))
 }
 
 func (s *harbor) pot(p vec, k, angle float32, plant int) {
 	r := mgl32.HomogRotate3DY(angle)
-	s.add(s.jar, s.clay, white, p.Add(vec{0, .246 * k, 0}), vec{.247, .248, .247}.Mul(k), r)
+	s.add(s.clayPot[plant%2], s.clay, white, p, white.Mul(k), r)
 	first := len(s.objects)
-	s.shrub(p.Add(vec{0, .422 * k, 0}), k*.926, plant, angle)
+	s.shrub(p.Add(vec{0, .426 * k, 0}), k*.926, plant, angle)
 	s.registerPlant(first, .54+.64*k, .61)
 }

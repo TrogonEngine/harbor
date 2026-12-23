@@ -27,7 +27,7 @@ func TestCoastalRange(t *testing.T) {
 			}
 		}
 	}
-	for _, p := range []vec{{-29, 0, -60}, {37, 0, -66}, {46, 0, -130}} {
+	for _, p := range []vec{{-29, 0, -60}, {37, 0, -66}, {46, 0, -130}, {-26, 0, 42}, {37, 0, 17}, {-45, 0, 122}} {
 		if s.seabed(p[0], p[2]) < 7 {
 			t.Fatal("missing ridge", p)
 		}
@@ -47,21 +47,25 @@ func TestCoastalForest(t *testing.T) {
 	s.islands()
 	for i, a := range s.shelves {
 		m := a.forest()
-		if i == 2 {
+		if a.step > .3 {
 			if len(m.Indices) != 0 {
 				t.Fatal("distant ridge has subpixel foliage")
 			}
 			continue
 		}
 		stride := m.Format.Floats()
-		if len(m.Indices) == 0 || len(m.Vertices)%(8*stride) != 0 {
+		if len(m.Indices) == 0 || len(m.Vertices)%(2*sprayVertices*stride) != 0 || len(m.Indices) != len(m.Vertices)/(stride*sprayVertices)*24 {
 			t.Fatal("missing or incomplete forest", i)
 		}
 		// Each pair of crossed sprays has a common root, slightly sunk
 		// into the same shelf that controls the shore foam.
-		for k := 0; k < len(m.Vertices); k += 8 * stride {
+		for k := 0; k < len(m.Vertices); k += 2 * sprayVertices * stride {
 			v := m.Vertices[k:]
-			root := vec(v[:3]).Add(vec(v[stride : stride+3])).Mul(.5)
+			root := vec(v[stride : stride+3])
+			other := (sprayVertices + 1) * stride
+			if vec(v[other:other+3]) != root || v[stride+7] != 0 || v[7*stride+1] <= v[6*stride+1] || v[7*stride+1] <= v[8*stride+1] {
+				t.Fatal("split crown or flat canopy", root)
+			}
 			x, z := root[0], root[2]+coastZ
 			if root[1] <= seaLevel || mgl32.Abs(root[1]+.14-s.seabed(x, z)) > .002 {
 				t.Fatal("submerged or floating crown", root)
@@ -87,10 +91,16 @@ func TestMooredBoat(t *testing.T) {
 func TestPromenadeMeshes(t *testing.T) {
 	trunk, rim, line := palmTrunk(), treeSurround(), hangingLine()
 	for _, m := range []*gfx.MeshData{
-		trunk, rim, line, fernSpray(), lineCoil(), coastalRock(), mastPennant(), sailcloth(mainCut), sailcloth(jibCut),
-		lanternGuard(), bentwood(), awningCanvas(0), awningCanvas(1),
+		bougainvillea(), ribbonPlant(), pothos(), hangingPothos(), monstera(), terracottaPot(false), terracottaPot(true),
+		trunk, rim, line, palmBed(), fallenLeaves(), fernSpray(), lineCoil(), coastalRock(), mastPennant(), sailcloth(mainCut), sailcloth(jibCut),
+		hullMesh(), hullTrim(), boatDeck(), cabinRoof(),
+		lanternGuard(), bentwood(), awningCanvas(0), awningCanvas(1), shopGables(), ridgeTiles(),
+		chapelDoors(), doorPulls(), portalStone(), strelitzia(),
+		towerBell(), belfryArch(), towerCap(), stairStone(), stairRisers(), stairRail(),
 		marketApple(), kerbStone(), stormGrate(), shutterSlats(),
 		curtains(true), curtains(false), ironwork(), trough(), windowSash(),
+		doorCasing(), panelDoor(), doorBeads(), fanlightArch(), fanlightBars(),
+		threshold(), frostedFanlight(), displayFrame(), displaySill(), displayCorners(),
 		bouquet(0), bouquet(1), bouquet(2), flowerPail(), scoredBread(true), scoredBread(false),
 	} {
 		stride := m.Format.Floats()
@@ -171,14 +181,26 @@ func TestBoatWaterline(t *testing.T) {
 		if edge(b.across, 0) >= 0 || edge(b.across, 2) < .6 {
 			t.Fatal("waterline inside or outside hull", b)
 		}
-		if mgl32.Abs(edge(b.along, 2.43*.86)) > .001 || mgl32.Abs(edge(b.across, .77*.86)) > .001 {
+		if mgl32.Abs(edge(b.along, hullHalf*waterScale)) > .001 || mgl32.Abs(edge(b.across, hullBeam*waterScale)) > .001 {
 			t.Fatal("foam missed bow or beam", b)
+		}
+		for _, side := range []float32{-1, 1} {
+			for i := -15; i <= 15; i++ {
+				section := hullPoint(float32(i)/16, 0, side)
+				probe := func(offset float32) float32 {
+					p := b.center.Add(b.along.Mul(section[0])).Add(b.across.Mul(section[2] + side*offset))
+					return boats.waterline(p[0], p[2])
+				}
+				if section[1] != seaLevel || mgl32.Abs(probe(0)) > .001 || probe(-.04) >= 0 || probe(.04) <= 0 {
+					t.Fatalf("waterline separated from plank at station %d, side %v", i, side)
+				}
+			}
 		}
 	}
 }
 
 func TestStreetDetail(t *testing.T) {
-	for _, m := range []*gfx.MeshData{windowSash(), kerbStone(), stormGrate(), trough(), curtains(false), curtains(true), bouquet(0), bouquet(1), bouquet(2), scoredBread(true), scoredBread(false)} {
+	for _, m := range []*gfx.MeshData{bougainvillea(), ribbonPlant(), pothos(), hangingPothos(), monstera(), windowSash(), kerbStone(), stormGrate(), treeSurround(), palmBed(), fallenLeaves(), trough(), curtains(false), curtains(true), bouquet(0), bouquet(1), bouquet(2), scoredBread(true), scoredBread(false)} {
 		if len(m.LODs) != 1 {
 			t.Fatal("missing distant mesh", m.Label)
 		}

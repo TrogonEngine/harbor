@@ -8,7 +8,52 @@ import (
 	"github.com/trogonengine/core"
 	"github.com/trogonengine/core/contracts/gfx"
 	"github.com/trogonengine/render"
+	"github.com/trogonengine/render/environment"
 )
+
+func TestRunningLights(t *testing.T) {
+	h := harbor{navigation: [2]gfx.MaterialID{8, 9}, cabin: 7, lamp: 4, opal: 5, jade: 6}
+	h.waterfront()
+	var p gfx.FramePacket
+	for _, hour := range []float64{0, 12, 17.25} {
+		day := environment.At(hour)
+		for _, seconds := range []float32{.5, 5, 16, 28} {
+			h.seconds = seconds
+			for _, b := range h.fleet(h.wind()) {
+				p.Reset()
+				p.Instances = append(p.Instances, h.objects...)
+				pose := b.float(p.Instances, func(x, z float32) (float32, bool) { return seaLevel + .02*x - .01*z, true })
+				b.lightBoat(&p, 0, h.cabin, h.navigation, day.Lamps, pose)
+				h.switchLights(&p, 0, 0, day)
+				for i, mat := range h.navigation {
+					seen := 0
+					for _, o := range p.Instances[b.first:b.end] {
+						if o.Material != mat {
+							continue
+						}
+						if o.Color[0] != day.Lamps {
+							t.Fatal("sidelight emission did not follow the clock")
+						}
+						for _, l := range p.Lights {
+							if l.Color != runningLights[i] {
+								continue
+							}
+							side := float32(2*i - 1)
+							if l.Type != gfx.LightSpot || l.Intensity != .21*day.Lamps || l.Position != o.Transform.Col(3).Vec3() ||
+								l.Position.Sub(b.center).Dot(b.across)*side < .29 || l.Direction.Dot(b.across)*side < .54 || l.Direction.Dot(b.along) < .32 {
+								t.Fatalf("detached or reversed sidelight %d at %v seconds: %+v", i, seconds, l)
+							}
+							seen++
+						}
+					}
+					if seen != 1 {
+						t.Fatalf("expected one source per lens, got %d", seen)
+					}
+				}
+			}
+		}
+	}
+}
 
 func TestWindOnCrown(t *testing.T) {
 	h := harbor{crown: 3}

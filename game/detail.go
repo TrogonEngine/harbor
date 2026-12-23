@@ -1,6 +1,51 @@
 package game
 
-import "github.com/trogonengine/core/contracts/gfx"
+import (
+	"math"
+
+	"github.com/go-gl/mathgl/mgl32"
+	"github.com/trogonengine/core/contracts/gfx"
+	"github.com/trogonengine/render/surfaces"
+)
+
+// Batch painted metal, joinery and other small parts by material.
+type detailMesh struct{ *gfx.MeshData }
+
+func (p detailMesh) sweep(color vec, radius float32, sides int, closed bool, points ...vec) {
+	t := surfaces.Tube{Path: points, Color: color, Radius: radius, Sides: sides, Closed: closed}
+	if err := t.AppendTo(p.MeshData); err != nil {
+		panic(err)
+	}
+}
+
+func (p detailMesh) rod(c vec, radius float32, points ...vec) {
+	p.sweep(c, radius, 8, false, points...)
+}
+
+func (p detailMesh) block(c, center, half vec, r float32) {
+	tintedBlock(p.MeshData, center, half, r, c, mgl32.Vec2{})
+}
+
+func (p detailMesh) dome(c, center, half vec) {
+	coloredPatch(p.MeshData, 16, 10, func(u, v float32) (vec, vec) {
+		sn, cs := math.Sincos(float64(u) * 2 * math.Pi)
+		y, r := math.Sincos((float64(v) - .5) * 3.125)
+		return center.Add(vec{float32(cs*r) * half[0], float32(y) * half[1], -float32(sn*r) * half[2]}), c
+	})
+}
+
+func arcPoint(origin vec, r float32, a float64) vec {
+	s, c := math.Sincos(a)
+	return origin.Add(vec{r * float32(c), r * float32(s), 0})
+}
+
+func (p detailMesh) hoop(c, origin vec, radius, wire float32, segments, sides int) {
+	path := make([]vec, segments)
+	for i := range path {
+		path[i] = arcPoint(origin, radius, 2*math.Pi*float64(i)/float64(segments))
+	}
+	p.sweep(c, wire, sides, true, path...)
+}
 
 // Each patch has its own tangent frame. Sample the actual surface on
 // both sides of the vertex so folds catch highlights as the viewer moves.

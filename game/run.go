@@ -136,6 +136,9 @@ func (s *harbor) updateTitle(win platform.Window) {
 func (s *harbor) walk(in *core.InputSnapshot) {
 	s.seconds += 1.0 / 60
 	s.clock.input(in)
+	if in.Pressed(core.DeviceKeyboard, platform.KeyL) {
+		s.noGodRays = !s.noGodRays
+	}
 	if in.Pressed(core.DeviceKeyboard, platform.KeyV) || in.Pressed(core.DeviceKeyboard, platform.KeyB) {
 		s.cinematic = false
 	}
@@ -165,6 +168,18 @@ func (s *harbor) walk(in *core.InputSnapshot) {
 	} else if in.Pressed(core.DeviceKeyboard, platform.KeyB) {
 		s.auto = autoWalk{}
 		s.followWake = !s.followWake
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyK) {
+		s.auto = autoWalk{}
+		if s.camera == viewpoints["skiff"] && !s.followWake && !s.cinematic {
+			s.camera = viewpoint{}
+		} else {
+			s.camera = viewpoints["skiff"]
+		}
+		s.followWake, s.cinematic = false, false
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyH) {
+		s.beginWalk(routes["ascent"])
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyJ) {
+		s.beginWalk(routes["delivery"])
 	}
 	if dx != 0 && dz != 0 {
 		dx *= math.Sqrt2 / 2
@@ -239,6 +254,8 @@ func marketPose(progress float32) viewpoint {
 
 type sceneOptions struct {
 	metrics                       string
+	captureFPS                    int
+	noGodRays                     bool
 	stage                         *harborstage.Stage
 	cinematic                     bool
 	view, shadowView              string
@@ -246,8 +263,41 @@ type sceneOptions struct {
 	clock                         dayClock
 }
 
+// Keep gameplay at 60 Hz between recorded frames, including plant
+// contacts and events crossed by a moving camera. Frame zero is at t=0.
+func (s *harbor) captureFrame(i, frames int, options sceneOptions) {
+	step := 1
+	if options.captureFPS > 0 {
+		step = 60 / options.captureFPS
+	}
+	for tick := max(0, (i-1)*step+1); tick <= i*step; tick++ {
+		s.seconds = float32(tick) / 60
+		progress := float64(tick) / (float64(frames) * float64(step))
+		clock := options.clock
+		if clock.active && !clock.paused {
+			s.clock.hour = environment.WrapHour(clock.hour + 24*progress)
+		}
+		t := float32(progress)
+		switch options.view {
+		case "lane", "market", "ferns", "ascent", "delivery":
+			if options.view != "lane" || !clock.active {
+				s.place(routes[options.view].pose(t))
+			}
+			if options.view == "market" && s.relight() {
+				s.pulseGroup()
+			}
+		case "quay":
+			if !clock.active {
+				s.camera.z = viewpoints["quay"].z - 3.8*(t*t*(3-2*t))
+			}
+		}
+		s.stepGroups(false)
+		s.stepPlants()
+	}
+}
+
 func (a sceneOptions) scene() *harbor {
-	s := &harbor{stage: a.stage, cinematic: a.cinematic, z: startZ, dry: a.dry, reference: a.reference, painted: a.painted, clock: a.clock, shadowView: a.shadowView}
+	s := &harbor{noGodRays: a.noGodRays, stage: a.stage, cinematic: a.cinematic, z: startZ, dry: a.dry, reference: a.reference, painted: a.painted, clock: a.clock, shadowView: a.shadowView}
 	s.startWind(a.calm)
 	return s
 }
@@ -269,9 +319,8 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 		return err
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
-	view, clock := options.view, options.clock
 	s := options.scene()
-	if err := s.selectView(view); err != nil {
+	if err := s.selectView(options.view); err != nil {
 		return err
 	}
 	if err = s.build(r); err != nil {
@@ -298,29 +347,7 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 	for i := range frames {
 		begin := time.Now()
 		p.Reset()
-		s.seconds = float32(i) / 60
-		progress := float32(i) / float32(frames)
-		if clock.active && !clock.paused {
-			s.clock.hour = environment.WrapHour(clock.hour + 24*float64(i)/float64(frames))
-		}
-		switch view {
-		case "lane", "market", "ferns":
-			if view != "lane" || !clock.active {
-				s.place(routes[view].pose(progress))
-			}
-			if view == "market" {
-				if s.relight() {
-					s.pulseGroup()
-				}
-			}
-		case "quay":
-			if clock.active {
-				break
-			}
-			s.camera.z = viewpoints["quay"].z - 3.8*(progress*progress*(3-2*progress))
-		}
-		s.stepGroups(false)
-		s.stepPlants()
+		s.captureFrame(i, frames, options)
 		if err = s.frame(&p, w, h, gfx.TargetOffscreen); err != nil {
 			return err
 		}
@@ -369,7 +396,7 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 			time.Sleep(time.Millisecond)
 		}
 		if options.metrics != "" {
-			monitor.observe(r.Stats())
+			monitor.observe(r.Stats(), r.VirtualShadowStats())
 		}
 		if stream {
 			// Only settled RGBA frames may enter the encoder. Avoid printing
@@ -432,7 +459,7 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 	return nil
 }
 func graphicsConfig(aa string, af int, reference, gi bool) render.Config {
-	cfg := render.Config{AntiAliasing: render.AntiAliasing(aa), MaterialAnisotropy: uint16(af), ResolutionScale: 1, SampleCoverage: true, ShadowSize: 1280, Cascades: 4, VirtualShadows: true, ProbeSize: 256}
+	cfg := render.Config{AntiAliasing: render.AntiAliasing(aa), MaterialAnisotropy: uint16(af), ResolutionScale: 1, SampleCoverage: true, ShadowSize: 1280, Cascades: 4, VirtualShadows: true, LocalShadowLayers: 13, ProbeSize: 256}
 	if aa == "" {
 		cfg.AntiAliasing = render.AATemporal
 		if reference {
@@ -461,17 +488,19 @@ func Run() error {
 	adaptive := flag.Bool("adaptive", false, "adapt live scene resolution to the GPU frame budget")
 	stagePath := flag.String("stage", "", "saved Harbor stage (default assets/harbor.stage.json beside the executable)")
 	checkStage := flag.Bool("check-stage", false, "validate the packaged scene and exit without a GPU")
-	out := flag.String("out", "", "write a PNG, or use - to stream 60 Hz RGBA frames on stdout")
+	out := flag.String("out", "", "write a PNG, or use - to stream RGBA frames on stdout")
+	godRays := flag.Bool("god-rays", true, "scatter sunlight through shadowed mist")
+	captureFPS := flag.Int("capture-fps", 60, "offscreen sampling rate (10, 12, 15, 20, 30 or 60 Hz)")
 	width := flag.Int("width", 1920, "render width")
 	frames := flag.Int("frames", 1, "offscreen frames including first capture")
 	pace := flag.Bool("swapchain-pacing", true, "pace continuous rendering through surface acquisition")
 	vsync := flag.Bool("vsync", false, "wait for display refresh when rendering to a window")
 	capFPS := flag.Int("fps", 60, "surface frame rate cap (0 uncapped)")
 	duration := flag.Duration("duration", 0, "close after this much time in the scene")
-	autowalk := flag.Bool("autowalk", false, "walk the lane, market or ferns route once in the window")
+	autowalk := flag.Bool("autowalk", false, "walk the lane, market, ferns, ascent or delivery route once in the window")
 	calm := flag.Bool("calm", false, "start with no local wind on sails and trees")
 	dry := flag.Bool("dry", false, "start without rain or standing water")
-	view := flag.String("view", "lane", "capture lane, timelapse, market, cafe, counter, bakery, bread, fruit, florist, balcony, palms, planter, ferns, quay, bay, rig, wake or canopy")
+	view := flag.String("view", "lane", "capture lane, timelapse, market, cafe, counter, bakery, shopfront, bread, fruit, florist, balcony, palms, planter, mosaic, garden, ferns, quay, bay, rig, wake, canopy, inland, square, terrace, ascent, waterfront, bicycle, delivery, sign, signback, skiff or rays")
 	shadowView := flag.String("shadow-view", "all", "debug lighting: all, raw, sun, sun-contact, local, ao or none")
 	painted := flag.Bool("painted", false, "use the original painted lane, timber and procedural rock materials")
 	reference := flag.Bool("reference", false, "full-rate 256px reflection probes, full-resolution atmosphere and MSAA 4x")
@@ -528,6 +557,9 @@ func Run() error {
 	if *capFPS < 0 || *capFPS > 1000 {
 		return fmt.Errorf("invalid frame rate")
 	}
+	if *captureFPS < 10 || 60%*captureFPS != 0 || (explicit["capture-fps"] && *out == "") {
+		return fmt.Errorf("-capture-fps requires -out and a rate of 10, 12, 15, 20, 30 or 60")
+	}
 	if *period <= 0 || !(*hour == -1 || *hour >= 0 && *hour < 24) {
 		return fmt.Errorf("expected a positive day duration and hour in [0, 24)")
 	}
@@ -542,7 +574,7 @@ func Run() error {
 	if *width < 128 || *width > 7680 || *frames < 1 {
 		return fmt.Errorf("invalid dimensions or frame count")
 	}
-	opts := sceneOptions{metrics: *metrics, stage: stage, cinematic: cinematic, view: *view, shadowView: *shadowView, dry: *dry, calm: *calm, reference: *reference, painted: *painted, clock: clock}
+	opts := sceneOptions{noGodRays: !*godRays, metrics: *metrics, captureFPS: *captureFPS, stage: stage, cinematic: cinematic, view: *view, shadowView: *shadowView, dry: *dry, calm: *calm, reference: *reference, painted: *painted, clock: clock}
 	cfg := opts.graphics(*aa, *af, *gi)
 	if stage != nil && !explicit["adaptive"] && *out == "" && !*gi && !*reference && *capFPS > 0 {
 		*adaptive = stage.Adaptive

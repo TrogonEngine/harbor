@@ -34,6 +34,24 @@ func TestCanvasInfluences(t *testing.T) {
 	}
 }
 
+func TestCanvasFolds(t *testing.T) {
+	for _, cut := range []sailCut{mainCut, jibCut} {
+		var peak float32
+		for i := range 81 {
+			u := float32(i) / 80
+			if cut.gather(u, 0) != 0 || cut.gather(0, u) != 0 || mgl32.Abs(cut.gather(1-u, u)) > 1e-7 {
+				t.Fatal("gathers separated from a sail edge")
+			}
+			for j := range 81 - i {
+				peak = max(peak, mgl32.Abs(cut.gather(u, float32(j)/80)))
+			}
+		}
+		if !(peak > .002 && peak < .012) {
+			t.Fatalf("invalid fold amplitude %f", peak)
+		}
+	}
+}
+
 func TestSailRigging(t *testing.T) {
 	for _, cut := range []sailCut{mainCut, jibCut} {
 		var c sailCloth

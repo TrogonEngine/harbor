@@ -108,6 +108,37 @@ func foliageExposure() *gfx.SurfaceGraph {
 	return &gfx.SurfaceGraph{Nodes: []gfx.PixelNode{{Op: "parameter", Value: .18}}, Outputs: map[string]int{"weather_exposure": 1}}
 }
 
+// Use the world position for drainage so a dry patch crosses tile edges.
+// The road drains toward the two kerbs. Small recesses between the stones
+// stay damp after the crowns above them begin to lose their sheen.
+func pavingSurface() *gfx.SurfaceGraph {
+	g := &gfx.SurfaceGraph{UVScale: 1, Parallax: .007, Outputs: make(map[string]int)}
+	node := func(op string, inputs ...int) int {
+		g.Nodes = append(g.Nodes, gfx.PixelNode{Op: op, Inputs: inputs})
+		return len(g.Nodes)
+	}
+	value := func(x float32) int {
+		g.Nodes = append(g.Nodes, gfx.PixelNode{Op: "parameter", Value: x})
+		return len(g.Nodes)
+	}
+	mul := func(a, b int) int { return node("multiply", a, b) }
+	x, z := node("world_x"), node("world_z")
+	edge := node("smoothstep", mul(node("abs", x), value(1/curbX)))
+	patch := node("smoothstep", node("noise", mul(x, value(.88)), mul(z, value(.49))))
+	low := node("invert", node("height"))
+	moisture := node("add", mul(edge, value(.23)), mul(patch, value(.46)))
+	moisture = node("add", moisture, node("add", value(.27), mul(low, value(.35))))
+	g.Outputs["weather_exposure"] = moisture
+	grit := node("add", value(.038), mul(node("invert", patch), value(.12)))
+	g.Outputs["roughness"] = node("add", node("roughness_map"), grit)
+	// Mineral variation should remain visible with the rain switched off.
+	tint := node("add", value(.68), mul(patch, value(.47)))
+	for _, ch := range []string{"red", "green", "blue"} {
+		g.Outputs[ch] = mul(mul(node("base_"+ch[:1]), node("vertex_"+ch[:1])), tint)
+	}
+	return g
+}
+
 func indoors(g *gfx.SurfaceGraph) *gfx.SurfaceGraph {
 	if g == nil {
 		g = &gfx.SurfaceGraph{}
@@ -181,6 +212,14 @@ func (s *harbor) materials(r *render.Renderer) error {
 		switch {
 		case m.id == &s.crust || m.id == &s.weave:
 			g = indoors(g)
+		case m.id == &s.wood:
+			// Use the same plank maps with a dry, satin finish on the chapel.
+			if s.oak, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "oiled oak", Textures: maps, Params: gfx.MaterialParams{BaseColor: vec{.82, .723, .59}.Vec4(1), Roughness: 1, NormalScale: .61}}); err != nil {
+				return err
+			}
+			if s.brightwork, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "varnished boat timber", Textures: maps, Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .74, Clearcoat: .21}}); err != nil {
+				return err
+			}
 		case m.id == &s.zinc:
 			params.BaseColor = vec{.495, .574, .644}.Vec4(1)
 			params.Metallic = .83
@@ -191,13 +230,7 @@ func (s *harbor) materials(r *render.Renderer) error {
 			maps.MetallicRoughness = 0
 			params.Roughness = .47
 		case m.scale == 0:
-			// Rain settles first in the recessed joints. Keep some of
-			// the stone's texture on high spots between puddles.
-			g = &gfx.SurfaceGraph{UVScale: 1, Parallax: .007,
-				Nodes: []gfx.PixelNode{
-					{Op: "height"}, {Op: "parameter", Value: .21},
-					{Op: "multiply", Inputs: []int{1, 2}}, {Op: "invert", Inputs: []int{3}},
-				}, Outputs: map[string]int{"weather_exposure": 4}}
+			g = pavingSurface()
 		}
 		*m.id, err = r.CreateMaterial(&gfx.MaterialDesc{Label: m.name, Textures: maps, Surface: g, Params: params})
 		if err != nil {
@@ -209,13 +242,17 @@ func (s *harbor) materials(r *render.Renderer) error {
 		ids  *[4]gfx.MaterialID
 		glow float32
 	}{
-		{"shops", &s.shops, 1.43}, {"market", &s.market, 1.67}, {"signs", &s.signs, .27}, {"flora", &s.plants, 0},
+		{"shops", &s.shops, 1.43}, {"market", &s.market, 1.67}, {"signs", &s.signs, 0}, {"flora", &s.plants, 0},
 	} {
 		im, err := atlas(set.name)
 		if err != nil {
 			return err
 		}
 		for i := range set.ids {
+			// Only the shoreline undergrowth and distant forest use masks.
+			if set.ids == &s.plants && i != 1 && i != 2 {
+				continue
+			}
 			label := fmt.Sprintf("%s-%d", set.name, i)
 			// The wind shader uses UV.y as the flutter weight. Put the
 			// bottom of each plant at v=0 so its root stays still.
@@ -242,12 +279,11 @@ func (s *harbor) materials(r *render.Renderer) error {
 				desc.Params.Roughness = .85
 				desc.DoubleSided = true
 				desc.Wind = gfx.WindBend{Bend: .078, Flutter: .027}
-			} else {
-				if set.ids == &s.shops || set.ids == &s.market {
-					desc.Surface = indoors(nil)
-					desc.Params.BaseColor = white.Mul(.174).Vec4(1)
-					desc.Params.Roughness = .94
-				}
+			} else if set.glow > 0 {
+				// Window interiors emit. Painted signs rely on their lamps.
+				desc.Surface = indoors(nil)
+				desc.Params.BaseColor = white.Mul(.174).Vec4(1)
+				desc.Params.Roughness = .94
 				desc.Textures.Emissive = id
 				desc.Params.Emissive = white.Mul(set.glow)
 			}
@@ -277,6 +313,12 @@ func (s *harbor) materials(r *render.Renderer) error {
 	}
 	s.menu, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "chalk menu", Textures: gfx.MaterialTextures{BaseColor: id, Emissive: id}, Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .88, Emissive: white.Mul(.25)}})
 	if err != nil {
+		return err
+	}
+	if s.striped, err = ribbonMaterial(r); err != nil {
+		return err
+	}
+	if s.waxy, err = waxyLeaf(r); err != nil {
 		return err
 	}
 	s.petals, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "cut flowers", Surface: foliageExposure(), DoubleSided: true, Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .58, Sheen: .14, Scatter: vec{.37, .21, .18}}})

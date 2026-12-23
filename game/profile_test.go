@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/trogonengine/core/contracts/gfx"
 	"github.com/trogonengine/core/contracts/platform"
 	"github.com/trogonengine/render"
 	"github.com/trogonengine/render/window"
@@ -119,5 +120,15 @@ func TestClockTitleNotifications(t *testing.T) {
 	h.updateTitle(&win)
 	if win.calls != before+1 {
 		t.Fatal("pause should update the title once")
+	}
+}
+
+func TestPeakShadowMetrics(t *testing.T) {
+	var m measurements
+	m.observe(gfx.RenderStats{}, render.VirtualShadowStats{Pages: 52})
+	m.observe(gfx.RenderStats{}, render.VirtualShadowStats{Pages: 48, OverflowLights: 2})
+	m.observe(gfx.RenderStats{}, render.VirtualShadowStats{Pages: 3})
+	if m.ShadowPagesPeak != 52 || m.ShadowOverflowPeak != 2 {
+		t.Fatal("lost shadow pressure between captures", m)
 	}
 }

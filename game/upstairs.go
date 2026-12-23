@@ -138,6 +138,6 @@ func (s *harbor) balcony(at facade, y float32, accent vec, face mgl32.Mat4) {
 			s.box(s.brass, iron, at(.844, y+.628, u+edge), vec{.017, .159, .019})
 		}
 		s.shrub(at(1.006, y+.672, u), .79, 0, u)
-		s.shrub(at(1.139, y+.59, u+.34), .52, 1, u+.53)
+		s.shrub(at(1.16, y+.686, u+.251), .708, 4, u+.53)
 	}
 }

@@ -73,11 +73,37 @@ func TestHarborGroupGraph(t *testing.T) {
 	}
 }
 
+func TestStagedPuddleQuality(t *testing.T) {
+	a := harborstage.Default()
+	a.Weather.Sky = "rain"
+	s := stagedOptions(&a).scene()
+	s.populate()
+	s.bindGroups()
+	var p gfx.FramePacket
+	check := func(want float32) {
+		t.Helper()
+		p.Reset()
+		if err := s.frame(&p, 320, 180, gfx.TargetOffscreen); err != nil {
+			t.Fatal(err)
+		}
+		c := p.Environment.Climate
+		if c.Puddles <= 0 || c.PuddleReflections != want {
+			t.Fatalf("quality %q, puddles %v, reflection strength %v, want %v", a.Quality, c.Puddles, c.PuddleReflections, want)
+		}
+	}
+	check(.88)
+	a.PuddleReflections = .25
+	check(.25)
+	a.Quality = "low"
+	check(0)
+}
+
 func TestStageRejectsInvalidInputs(t *testing.T) {
 	for i, mutate := range []func(*harborstage.Stage){
 		func(s *harborstage.Stage) { s.DaySeconds = 0 },
 		func(s *harborstage.Stage) { s.Groups = []harborstage.Group{{Index: 22}} },
 		func(s *harborstage.Stage) { s.ReflectionSize = 1 },
+		func(s *harborstage.Stage) { s.PuddleReflections = 1.1 },
 		func(s *harborstage.Stage) { s.Sculpt[0].Radius = 0 },
 		func(s *harborstage.Stage) { s.Weather.Sky = "unknown" },
 	} {

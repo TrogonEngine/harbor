@@ -22,6 +22,8 @@ Open **Ctrl+. → Modules**, edit a page and choose **Apply**. Restart Play afte
 - **Harbor · Coast and wind** sets the wind, waves, shore streaming radius, vegetation, GPU wake ripples and planar reflections. The default radius of three covers a seven-by-seven grid. Buildings stay resident. Ripples affect the rendered surface. The CPU swell and wake model drives buoyancy.
 - **Harbor · Camera and quality** enables the four-key track, sets the spacing between keys and chooses a smooth transition or a cut at key three. Walking, turning, **V** or **B** takes over the camera. This page also controls quality, adaptive resolution, indirect light and automatic geometry simplification for light bounces.
 
+To check wet paving, choose rainy weather and look down the street toward the bay. Under **Harbor · Camera and quality**, **Puddle reflections** controls how strongly the shopfronts and lamps appear in pools on the sidewalk. The default is 88%. Zero and the **Low** preset skip the reflection pass while retaining wet surfaces. Reflections fade as objects leave the screen. The ocean has a separate reflection setting.
+
 Use **All platforms** for shared values. Select Linux, Windows or macOS to override quality, adaptive resolution, indirect lighting, shore detail, ripples and reflections. The launcher's `-target` selects the settings for both preview and export. The default is the host OS and architecture. Preview still uses the host's renderer. The video memory budget comes from **Rendering**.
 
 In the standalone player, `-adaptive` requires a frame cap and GPU timing. Capture, reference rendering and indirect lighting use fixed resolution. GPU ripples and indirect light require Vulkan.

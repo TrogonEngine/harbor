@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/core/contracts/gfx"
+	"github.com/trogonengine/render"
 )
 
 var (
@@ -22,12 +23,16 @@ func (s *harbor) rod(a, b vec, rad float32, mat gfx.MaterialID, c vec) {
 	s.add(s.shaft, mat, c, a.Add(b).Mul(.5), vec{rad, d.Len() * .505, rad}, mgl32.QuatBetweenVectors(vec{0, 1, 0}, d.Normalize()).Mat4())
 }
 
-func (s *harbor) populate() {
+func (s *harbor) populate() []render.Cable {
 	rng := rand.New(rand.NewPCG(78, 541))
 	var anchors [4][2]float32
 	// The stone courses cross the road. One repeat is about 2.4 metres.
-	for z := -8; z <= 5; z++ {
-		for x := -2; x <= 2; x++ {
+	for z := -8; z <= 8; z++ {
+		width := 2
+		if z >= 4 {
+			width = 4
+		}
+		for x := -width; x <= width; x++ {
 			s.add(s.panel, s.stone, vec{.81, .87, .91}, vec{float32(x) * 2.4, 0, float32(z)*2.4 + 1.2}, vec{1.2, 1.2, 1}, mgl32.HomogRotate3DX(-math.Pi/2))
 		}
 	}
@@ -36,13 +41,13 @@ func (s *harbor) populate() {
 	plaster := []vec{{.75, .46, .29}, {.89, .74, .5}, {.38, .58, .64}, {.86, .54, .18}, {.65, .3, .21}}
 	shutters := []vec{{.15, .25, .2}, {.028, .17, .16}, {.12, .17, .27}, {.26, .078, .041}, {.1, .23, .18}}
 	for side, sign := range []float32{-1, 1} {
-		s.box(s.slate, vec{.81, .83, .86}, vec{sign * (curbX + .116 + 1.85), .034, -2.5}, vec{1.85, .067, 14.95})
+		s.paveWalk(side, sign)
 		for j := range 40 {
 			z := float32(j)*.75 - 17
 			s.add(s.kerb, s.wall, vec{.32, .35, .37}.Mul(.69+rng.Float32()*.37), vec{sign * curbX, .048, z}, white, mgl32.Ident4())
 			if j%7 == 1 {
 				s.box(0, vec{.006, .006, .006}, vec{sign * (curbX - .23), .002, z}, vec{.106, .003, .224})
-				s.add(s.grate, s.bronze, vec{.62, .68, .69}, vec{sign * (curbX - .23), 0, z}, white, mgl32.Ident4())
+				s.add(s.grate, s.zinc, vec{.73, .68, .62}, vec{sign * (curbX - .23), 0, z}, white, mgl32.Ident4())
 			}
 		}
 		for i := range 5 {
@@ -118,21 +123,27 @@ func (s *harbor) populate() {
 			s.endGroup(slot)
 		}
 	}
+	var cables []render.Cable
 	for j, z := range []float32{2.65, -2.64, -7.76, -13.38} {
 		wire := func(x float32) vec { return vec{x, 3.66 + .031*x*x + .11*float32(j), z + x*(.084-.032*float32(j))} }
-		for side, x := range anchors[j] {
-			here := wire(x)
-			s.rod(here, wire(float32(2*side-1)*5.58), .008, 0, iron)
-			s.ball(s.brass, brass, here, vec{.103, .047, .047})
+		for _, x := range anchors[j] {
+			s.ball(s.brass, brass, wire(x), vec{.103, .047, .047})
 		}
+		// Keep every pendant attached if a stage moves a facade inwards.
+		// The outer bulbs sit at knots -28 and 28.
+		const spacing = float32(.186)
+		left := min(-28*spacing, anchors[j][0], anchors[j][1])
+		right := max(28*spacing, anchors[j][0], anchors[j][1])
+		span := []vec{wire(left)}
 		for i := -30; i <= 30; i++ {
-			at := wire(float32(i) * .186)
-			if i < 30 {
-				s.rod(at, wire(float32(i+1)*.186), .008, 0, iron)
+			x := float32(i) * spacing
+			at := wire(x)
+			if x > left && x < right {
+				span = append(span, at)
 			}
 			if i%4 == 0 {
 				drop := .069 + .065*rng.Float32()
-				s.rod(at, at.Sub(vec{0, drop, 0}), .009, 0, iron)
+				cables = append(cables, render.Cable{Points: []vec{at, at.Sub(vec{0, drop, 0})}, Radius: .009})
 				s.rod(at.Sub(vec{0, drop - .042, 0}), at.Sub(vec{0, drop, 0}), .024, s.brass, iron)
 				center := at.Sub(vec{0, drop + .054, 0})
 				s.ball(s.lamp, white, center, vec{.048, .064, .048})
@@ -141,19 +152,50 @@ func (s *harbor) populate() {
 				s.lights = append(s.lights, gfx.Light{Position: center, Color: filament, Intensity: .38, Range: 1.63, Radius: .051})
 			}
 		}
+		cables = append(cables, render.Cable{Points: append(span, wire(right)), Radius: .008})
 		// Each row lights the walkway below it. One broad cone covers
 		// the row with one shadow face instead of a six-face point light.
 		s.lights = append(s.lights, gfx.Light{Type: gfx.LightSpot, Position: wire(0).Sub(vec{0, .22, 0}), Direction: vec{0, -1, 0}, Inner: .99, Outer: 1.35, Color: filament, Intensity: 6.3, Range: 5.8, Radius: .38, Shadows: true, Volumetric: .23})
 	}
+	s.parkBicycle()
+	s.inland()
 	if s.stage != nil && s.stage.ReflectBuildings {
 		for i := streetStart; i < len(s.objects); i++ {
 			s.objects[i].ReflectInWater = true
 		}
 	}
+	return cables
+}
+
+// A complete pair of louvred shutters, in local coordinates with +Z out.
+func (s *harbor) shutterWindow(origin vec, face mgl32.Mat4, accent vec) {
+	at := func(x, y, z float32) vec { return origin.Add(face.Mat3().Mul3x1(vec{x, y, z})) }
+	s.add(s.cube, s.wall, cream, at(0, 0, .033), vec{.56, .828, .066}, face)
+	s.add(s.frameWood, s.wood, timber, at(0, 0, .11), vec{.79, .81, .7}, face)
+	for _, k := range []float32{-1, 1} {
+		s.add(s.cube, s.paint, accent, at(k*.227, 0, .157), vec{.221, .69, .043}, face)
+		s.add(s.shutter, s.patina, accent, at(k*.227, 0, .2), vec{.95, .75, .74}, face)
+	}
+	s.add(s.cube, s.wall, cream, at(0, -.822, .095), vec{.615, .05, .152}, face)
 }
 
 func (s *harbor) house(at facade, face mgl32.Mat4, h float32, wall, accent vec, i, side int) {
 	s.box(s.wall, wall, at(-2.47, h/2, 0), vec{1.53, h / 2, 2.499})
+	if i == 0 || i == 4 {
+		// The return walls face the terrace and the water. Keep these
+		// shutters in the shop's group when the building is moved.
+		end, rot := float32(1), mgl32.Ident4()
+		if i == 4 {
+			end, rot = -1, mgl32.HomogRotate3DY(math.Pi)
+		}
+		s.box(s.slate, timber, at(-2, .29, end*2.506), vec{2, .29, .055})
+		s.box(s.wall, cream, at(-2, h-.15, end*2.52), vec{2, .093, .124})
+		for _, d := range []float32{-1.09, -2.94} {
+			for _, y := range []float32{1.66, h - 1.41} {
+				s.shutterWindow(at(d, y, end*2.5), rot, accent)
+			}
+		}
+	}
 	for _, u := range []float32{-2.412, 2.412} {
 		s.box(s.wall, wall, at(-.552, h/2, u), vec{.401, h / 2, .084})
 	}
@@ -171,9 +213,8 @@ func (s *harbor) house(at facade, face mgl32.Mat4, h float32, wall, accent vec, 
 	for _, k := range []float32{-1, 1} {
 		s.box(s.wall, cream, at(0, 3.06+k*.093, 0), vec{.132 - .041*k, .045, 2.495})
 		s.box(s.wall, cream, at(0, h-.19+k*.068, 0), vec{.15 - .025*k, .048, 2.49})
-		tilt := float32(side*2-1) * k * .33
-		s.add(s.cube, s.roof, white, at(-1.95+k*1.25, h+.38, 0), vec{1.42, .081, 2.53}, mgl32.HomogRotate3DZ(-tilt))
 	}
+	s.shopRoof(at, h, wall, accent, i)
 	s.rod(at(.107, .15, 2.312), at(.107, h-.123, 2.312), .061, s.brass, iron)
 	for _, y := range []float32{.33, 1.932, 2.877, h - .626} {
 		s.rod(at(.107, y, 2.312), at(.107, y+.038, 2.312), .072, s.brass, brass)
@@ -192,48 +233,15 @@ func (s *harbor) house(at facade, face mgl32.Mat4, h float32, wall, accent vec, 
 		base = s.wall
 	}
 	s.box(base, white, at(-.065, .4, .64), vec{.118, .3, 1.26})
-	s.box(s.wood, timber, at(.076, .685, .64), vec{.202, .054, 1.29})
+	s.add(s.front.lip, s.wood, timber, at(0, 0, .64), white, face)
 	s.add(s.display, store, white, at(-.124, 1.598, .64), white, face)
 	s.displayProps(at, store)
 	s.add(s.panel, s.glass, white, at(-.018, 1.6, .64), vec{1.22, .88, 1}, face)
-	for _, k := range []float32{-1, 1} {
-		s.box(s.patina, white, at(-.032, 1.61, .64+k*1.21), vec{.154, .94, .07})
-		s.box(s.wood, timber, at(-.034, 1.61, .64+k*.67), vec{.039, .894, .023})
-		s.box(s.patina, white, at(.015, 1.61+k*.864, .64), vec{.096, .056, 1.24})
+	s.add(s.front.frame, s.patina, white, at(0, 0, .64), white, face)
+	if i == 1 || i == 3 {
+		s.add(s.front.corners, s.bronze, cream, at(0, 0, .64), white, face)
 	}
-	s.box(s.wood, timber, at(.002, 2.193, .64), vec{.057, .025, 1.23})
-	// A panelled entrance with a glazed transom.
-	s.box(s.patina, white, at(-.156, 1.296, -1.548), vec{.082, 1.212, .58})
-	s.box(s.wall, cream, at(.058, .134, -1.55), vec{.222, .05, .59})
-	for _, k := range []float32{-1, 1} {
-		s.box(s.paint, accent, at(-.015, 1.339, -1.55+k*.493), vec{.118, 1.21, .063})
-		for _, y := range []float32{.66, 1.63} {
-			s.box(s.paint, accent, at(-.048, y, -1.55+k*.205), vec{.033, .439, .185})
-			s.box(s.patina, white, at(-.008, y, -1.55+k*.205), vec{.015, .373, .136})
-		}
-	}
-	s.box(s.sea, white, at(-.022, 2.293, -1.55), vec{.036, .149, .417})
-	s.box(s.bronze, timber, at(.016, 1.063, -1.877), vec{.012, .123, .036})
-	s.box(s.bronze, white, at(.023, .869, -1.55), vec{.016, .049, .133})
-	s.box(s.brass, iron, at(.041, .875, -1.55), vec{.004, .018, .109})
-	s.ball(s.brass, brass, at(.066, 1.106, -1.877), vec{.06, .043, .043})
-}
-
-func (s *harbor) hangingSign(at facade, index int, u, y float32) {
-	s.rod(at(.024, y+.78, u), at(1.632, y+.78, u), .029, s.brass, iron)
-	s.rod(at(.035, y+1.15, u), at(.82, y+.78, u), .021, s.brass, iron)
-	s.ball(s.brass, brass, at(1.65, y+.78, u), vec{.048, .048, .048})
-	for _, k := range []float32{-1, 1} {
-		p := 1.04 + k*.35
-		s.rod(at(p, y+.5, u), at(p, y+.78, u), .011, s.brass, iron)
-		s.box(s.wood, timber, at(1.04, y+k*.519, u), vec{.537, .024, .062})
-		s.box(s.wood, timber, at(1.04+k*.514, y, u), vec{.024, .52, .063})
-		s.add(s.panel, s.signs[index], white, at(1.04, y, u+k*.046), vec{.502, .502, 1}, mgl32.HomogRotate3DY((1-k)*math.Pi/2))
-	}
-	s.box(s.wood, timber, at(1.04, y, u), vec{.49, .498, .041})
-	s.rod(at(1.04, y+.78, u), at(1.04, y+.78, u+.48), .014, s.brass, iron)
-	s.rod(at(1.04, y+.78, u+.48), at(1.04, y+.659, u+.48), .013, s.brass, iron)
-	s.downlight(at(1.04, y+.521, u+.48), vec{0, -.91, -.57}, .42, 1.56)
+	s.entrance(at, face, accent, i == 1 || i == 3 || i == 2 && side == 1)
 }
 
 func (s *harbor) awning(at facade, sign float32, c vec) {

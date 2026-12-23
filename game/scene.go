@@ -38,6 +38,7 @@ type harbor struct {
 	cinematic                                             bool
 	followWake                                            bool
 	shadowView                                            string
+	noGodRays                                             bool
 	stems                                                 []streetPlant
 	painted                                               bool
 	voyage                                                passage
@@ -51,53 +52,70 @@ type harbor struct {
 	quiet                                                 float32
 	camera                                                viewpoint
 	cabin                                                 gfx.MaterialID
+	navigation                                            [2]gfx.MaterialID
 	clock                                                 dayClock
 	title                                                 string
 	nextTitle                                             float32
 	room, frameWood, drapes, drawn, railing, boxRim       gfx.MeshID
+	front                                                 shopfront
 	dimRoom                                               gfx.MaterialID
+	signFrame, signArm, signBrass, signShade              gfx.MeshID
+	bikeHidden                                            bool
+	bike                                                  [bikeParts]gfx.MeshID
 	baguette, welt                                        gfx.MeshID
 	bunch                                                 [3]gfx.MeshID
 	pail                                                  gfx.MeshID
 	zinc, petals                                          gfx.MaterialID
 	kerb, grate, shutter                                  gfx.MeshID
+	gables, ridge                                         gfx.MeshID
+	doors, pull, casing                                   gfx.MeshID
+	flight, risers, handrail                              gfx.MeshID
+	bell, belfryArch, spire, oculus                       gfx.MeshID
+	walkway                                               [3]gfx.MeshID
+	limestone                                             gfx.MaterialID
 	chair, cane, tabletop, pedestal, band, saucer, sleeve gfx.MeshID
 	hood, diffuser, guard                                 gfx.MeshID
 	canopy                                                [2]gfx.MeshID
-	opal, cageMetal                                       gfx.MaterialID
+	opal, frost, cageMetal                                gfx.MaterialID
 	produce                                               [3]gfx.MeshID
-	rim, strip, bed, trunk, fern                          gfx.MeshID
+	rim, bed, trunk, fern                                 gfx.MeshID
+	bezel, lens, litter                                   gfx.MeshID
 	jade                                                  gfx.MaterialID
 	stops                                                 [len(stations)]storefront
 	core.BasePlugin
-	boats                                                    [2]mooring
-	rigs                                                     [2]rig
-	shelves                                                  []shelf
-	cliff                                                    gfx.MaterialID
-	awnings                                                  []vec
-	display, loaf, basket, bottle, cup, shade                gfx.MeshID
-	crust, weave, bronze, menu, porcelain                    gfx.MaterialID
-	ocean                                                    *render.Ocean
-	frameErr                                                 error
-	frames                                                   int
-	duration                                                 time.Duration
-	auto                                                     autoWalk
-	jar, casework, shaft, branch                             gfx.MeshID
-	objects                                                  []gfx.Instance
-	lights                                                   []gfx.Light
-	probe                                                    gfx.ProbeID
-	probeLit                                                 int
-	sphere, cube, crown, outcrop                             gfx.MeshID
-	stone, wood, clay, wall, brass, leaf, lamp, sea          gfx.MaterialID
-	x, z, yaw, seconds                                       float32
-	tilt                                                     float32
-	steps                                                    float32
-	lit                                                      int
-	dry                                                      bool
-	coast, groves                                            []gfx.MeshID
-	panel, sail, jib, pennant, hull, strake, coil, line, cap gfx.MeshID
-	tile, roof, slate, glass, paint, patina, bark, canvas    gfx.MaterialID
-	shops, signs, market, plants                             [4]gfx.MaterialID
+	skiff                                                          skiffState
+	boats                                                          [2]mooring
+	rigs                                                           [2]rig
+	shelves                                                        []shelf
+	cliff                                                          gfx.MaterialID
+	awnings                                                        []vec
+	display, loaf, basket, bottle, cup, shade                      gfx.MeshID
+	crust, weave, bronze, menu, porcelain                          gfx.MaterialID
+	ocean                                                          *render.Ocean
+	frameErr                                                       error
+	frames                                                         int
+	duration                                                       time.Duration
+	auto                                                           autoWalk
+	nursery                                                        [6]gfx.MeshID
+	clayPot                                                        [2]gfx.MeshID
+	jar, casework, shaft, branch                                   gfx.MeshID
+	objects                                                        []gfx.Instance
+	lights                                                         []gfx.Light
+	probe                                                          gfx.ProbeID
+	probeLit                                                       int
+	sphere, cube, crown, outcrop                                   gfx.MeshID
+	stone, wood, clay, wall, brass, leaf, waxy, striped, lamp, sea gfx.MaterialID
+	x, z, yaw, seconds                                             float32
+	tilt                                                           float32
+	steps                                                          float32
+	lit                                                            int
+	dry                                                            bool
+	coast, groves                                                  []gfx.MeshID
+	panel, sail, jib, pennant, hull, strake, coil, line, cap       gfx.MeshID
+	deck, coachroof                                                gfx.MeshID
+	enamel, brightwork, oak                                        gfx.MaterialID
+	tile, roof, slate, glass, paint, patina, bark, canvas          gfx.MaterialID
+	shops, signs, market, plants                                   [4]gfx.MaterialID
 }
 
 func (s *harbor) add(mesh gfx.MeshID, mat gfx.MaterialID, c, pos, half vec, rotation mgl32.Mat4) {
@@ -135,11 +153,11 @@ func (s *harbor) build(r *render.Renderer) error {
 	if err = s.models(r); err != nil {
 		return err
 	}
-	palm, err := render.PalmCrown(437, 21, 33)
+	palm, err := render.PalmCrown(437, 21, 47)
 	if err != nil {
 		return err
 	}
-	if s.crown, err = r.CreateMesh(palm); err != nil {
+	if s.crown, err = r.CreateMesh(tintCrown(palm)); err != nil {
 		return err
 	}
 	for _, v := range []struct {
@@ -158,6 +176,13 @@ func (s *harbor) build(r *render.Renderer) error {
 			return err
 		}
 		graph := &gfx.SurfaceGraph{UVScale: v.scale, Triplanar: true}
+		if v.id == &s.paint {
+			// Use the moving hull's own UVs. World projection would slide
+			// across the planks with every swell.
+			if s.enamel, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "marine enamel", Textures: maps, Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .62, NormalScale: .23, Clearcoat: .19}}); err != nil {
+				return err
+			}
+		}
 		if v.id == &s.canvas {
 			canvas := gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .92, NormalScale: .45, Sheen: .18, Subsurface: vec{.00044, .00033, .00023}}
 			// Keep the linen weave attached to the rig as it pitches.
@@ -177,7 +202,7 @@ func (s *harbor) build(r *render.Renderer) error {
 	if err = s.coastalMaterial(r); err != nil {
 		return err
 	}
-	if s.glass, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "window glass", Alpha: gfx.AlphaBlend, NoCastShadows: true, Params: gfx.MaterialParams{BaseColor: vec{.08, .13, .145}.Vec4(.095), Roughness: .19, Clearcoat: .55}}); err != nil {
+	if s.glass, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "window glass", Features: []string{"THIN_GLASS"}, Alpha: gfx.AlphaBlend, NoCastShadows: true, Params: gfx.MaterialParams{BaseColor: vec{.92, .98, 1}.Vec4(.94), Roughness: .105, GlassIOR: 1.52}}); err != nil {
 		return err
 	}
 	if s.leaf, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "fronds", Surface: foliageExposure(), Wind: gfx.WindBend{Flutter: .255}, DoubleSided: true, Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .68, Scatter: vec{.45, .77, .17}}}); err != nil {
@@ -187,6 +212,10 @@ func (s *harbor) build(r *render.Renderer) error {
 		return err
 	}
 	if s.opal, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "opal lantern glass", Surface: dimmer(vec{6.7, 2.79, .71}, cream[0]), NoCastShadows: true, Params: gfx.MaterialParams{BaseColor: cream.Vec4(1), Emissive: vec{6.7, 2.79, .71}, Roughness: .4}}); err != nil {
+		return err
+	}
+	amber := vec{1.92, .783, .224}
+	if s.frost, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "frosted fanlight", Surface: dimmer(amber, .31), Params: gfx.MaterialParams{BaseColor: vec{.31, .184, .079}.Vec4(1), Emissive: amber, Roughness: .49}}); err != nil {
 		return err
 	}
 	// The broad diffuser emits around the ribs. A single shadow map
@@ -199,6 +228,13 @@ func (s *harbor) build(r *render.Renderer) error {
 	}
 	if s.cabin, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "cabin glass", Surface: dimmer(vec{3.1, 1.26, .31}, .015), Params: gfx.MaterialParams{BaseColor: vec{.015, .092, .12}.Vec4(1), Roughness: .1, Metallic: .5}}); err != nil {
 		return err
+	}
+	for i, tint := range runningLights {
+		glow := tint.Mul(5.6)
+		params := gfx.MaterialParams{BaseColor: tint.Mul(.16).Vec4(1), Emissive: glow, Roughness: .28, Clearcoat: .42}
+		if s.navigation[i], err = r.CreateMaterial(&gfx.MaterialDesc{Label: []string{"port sidelight", "starboard sidelight"}[i], NoCastShadows: true, Params: params, Surface: dimmer(glow, params.BaseColor[0])}); err != nil {
+			return err
+		}
 	}
 	if s.sea, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "lagoon", Params: gfx.MaterialParams{BaseColor: vec{.015, .092, .12}.Vec4(1), Roughness: .1, Metallic: .5}}); err != nil {
 		return err
@@ -215,7 +251,23 @@ func (s *harbor) build(r *render.Renderer) error {
 		}
 		s.gpuRipples = true
 	}
-	s.populate()
+	cables := s.populate()
+	wires, err := render.CableMesh(cables...)
+	if err != nil {
+		return err
+	}
+	wireMesh, err := r.CreateMesh(wires)
+	if err != nil {
+		return err
+	}
+	wireMaterial, err := r.CreateCableMaterial(gfx.MaterialParams{BaseColor: iron.Vec4(1), Roughness: .68})
+	if err != nil {
+		return err
+	}
+	s.objects = append(s.objects, gfx.Instance{
+		Mesh: wireMesh, Material: wireMaterial, Color: white.Vec4(1), Transform: mgl32.Ident4(),
+		ReflectInWater: s.stage != nil && s.stage.ReflectBuildings,
+	})
 	s.bindGroups()
 
 	// Authoring order is stable across visibility changes and camera cuts.
@@ -234,6 +286,9 @@ func (s *harbor) build(r *render.Renderer) error {
 		s.buildBounceGeometry()
 	}
 	if err := r.PrewarmParticleLooks(rainLook); err != nil {
+		return err
+	}
+	if err := r.PrewarmSkinnedInstances(s.objects); err != nil {
 		return err
 	}
 	if err := r.SetPostProcess(render.PostProcess{Contrast: .043, Sharpen: .19, Saturation: .012, Shadows: vec{-.095, .04, .166}}); err != nil {
@@ -305,6 +360,9 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 		} else {
 			sky = environment.Illuminate(p, s.clock.hour, clear)
 		}
+		// Separate the far ridge from the foreground headlands in
+		// daylight. The first twenty metres of the street stay clear.
+		p.Environment.Daylight.Haze += .00245 * sky.Sun * min(1, p.Environment.Fog.Density/.00135)
 		if !s.reference && !s.clock.paused {
 			p.Environment.SkyRefreshFrames = 4
 			lane.RefreshFrames = 11
@@ -319,9 +377,14 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 	if !s.dry && clear < 1 && wet > 0 {
 		// The rain eases before the puddles disappear.
 		p.Environment.Climate = gfx.Climate{Wetness: wet * .32 * (1 - clear*clear), Rain: rainLevel * (1 - ease(clear*1.64)), Puddles: wet * .536 * (1 - clear*clear), Seconds: s.seconds}
+		if s.stage == nil {
+			p.Environment.Climate.PuddleReflections = harborstage.DefaultPuddlePercent / 100.0
+		} else if s.stage.Quality != "low" {
+			p.Environment.Climate.PuddleReflections = s.stage.PuddleReflections
+		}
 	}
 	if p.Environment.Climate.Rain > 0 {
-		rain := render.RainField{Min: vec{-5.74, 0, -18.7}, Max: vec{5.74, 7.5, 12}, Seed: 58, Count: 2320}
+		rain := render.RainField{Min: vec{-5.74, 0, -18.7}, Max: vec{5.74, 7.5, 23.4}, Seed: 58, Count: 3180}
 		first := len(p.Billboards)
 		if err := rain.Append(p, s.rainHeight); err != nil {
 			return err
@@ -336,8 +399,25 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 		}
 	}
 	if s.ocean != nil {
-		if err := s.ocean.Append(p, render.OceanFrame{Impacts: s.waterImpacts(boats[1]), Calm: s.windLoss(), Center: vec{0, seaLevel, -34}, Seconds: float64(s.seconds), Bed: s.seabed, Waterline: boats.waterline, Wakes: s.voyage.wakes(boats[1].sternWake())}); err != nil {
+		skiff := skiffAt(wind)
+		waterline := func(x, z float32) float32 {
+			d := boats.waterline(x, z)
+			if s.skiff.end > 0 {
+				// Keep the wet edge on the planks, with a much narrower
+				// band of disturbed water than on the larger sailing hulls.
+				d = min(d, 2.6*skiff.waterline(x, z))
+			}
+			return d
+		}
+		if err := s.ocean.Append(p, render.OceanFrame{Impacts: s.waterImpacts(boats[1]), Calm: s.windLoss(), Center: vec{0, seaLevel, -34}, Seconds: float64(s.seconds), Bed: s.seabed, Waterline: waterline, Wakes: s.voyage.wakes(boats[1].sternWake())}); err != nil {
 			return err
+		}
+		s.skiff.float(p, base, lights, skiff, s.ocean.HeightAt)
+		if len(s.bounce) > 0 && s.skiff.end > 0 {
+			hull := p.Instances[base+s.skiff.first]
+			hull.Mesh, hull.Material, hull.MotionID = s.cube, 0, 0
+			hull.Transform = hull.Transform.Mul4(mgl32.Scale3D(1.65, .33, .58))
+			p.GIProxies = append(p.GIProxies, hull)
 		}
 		for i, b := range boats {
 			pose := b.float(p.Instances[base:], s.ocean.HeightAt)
@@ -345,10 +425,11 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 			if len(s.bounce) > 0 {
 				hull := p.Instances[base+b.first]
 				hull.Mesh, hull.Material, hull.MotionID = s.cube, 0, 0
+				hull.Transform = hull.Transform.Mul4(mgl32.Translate3D(0, -.185, 0)).Mul4(mgl32.Scale3D(hullHalf, .42, hullBeam))
 				p.GIProxies = append(p.GIProxies, hull)
 			}
 			if s.clock.active {
-				b.lightCabin(p, base, s.cabin, sky.Lamps, pose)
+				b.lightBoat(p, base, s.cabin, s.navigation, sky.Lamps, pose)
 			}
 			// The last part of each rig is its masthead lamp.
 			top := p.Instances[base+b.end-1].Transform.Col(3).Vec3()
@@ -365,12 +446,13 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 		}
 		for i := base; i < len(p.Instances); i++ {
 			o := &p.Instances[i]
-			if o.Material == s.lamp || o.Material == s.jade || o.Material == s.opal || o.Material == s.cabin {
+			if s.streetFixture(o.Material) || o.Material == s.cabin || o.Material == s.navigation[0] || o.Material == s.navigation[1] {
 				o.Color[0] *= s.stage.Lamps
 			}
 		}
 	}
 	isolateShadows(p, s.shadowView)
+	s.sunShafts(p)
 	return nil
 }
 func (s *harbor) rainHeight(x, z float32) float32 {
@@ -393,6 +475,11 @@ func (s *harbor) rainHeight(x, z float32) float32 {
 			return p[1] + .158
 		}
 	}
+	if !s.bikeHidden && mgl32.Abs(x-bikeX) < .65 && mgl32.Abs(z-bikeZ) < .98 {
+		if h := bikeRain(x, z); h > 0 {
+			return h + pavementHeight(bikeX, bikeZ)
+		}
+	}
 	if dz := z - postZ; mgl32.Abs(dz) < .136 {
 		for _, cx := range []float32{postSpacing, 2 * postSpacing} {
 			if dx := ax - cx; dx*dx+dz*dz < .136*.136 {
@@ -400,7 +487,16 @@ func (s *harbor) rainHeight(x, z float32) float32 {
 			}
 		}
 	}
-	if ax > curbX-.116 && z > -17.4 {
+	if z >= stairZ-nosing {
+		if ax > stairHalf || z >= landingZ {
+			return terraceY + .01
+		}
+		// Splash on the projecting lip of each tread, independently of
+		// the smoothed height used by the walking camera.
+		step := min(steps, 1+int((z-stairZ+nosing)/tread))
+		return float32(step)*rise + treadTop
+	}
+	if ax > curbX-.116 && z > -17.4 && z < walkEnd {
 		return .105
 	}
 	return 0

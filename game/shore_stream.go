@@ -69,7 +69,7 @@ func (s *harbor) understory(ctx context.Context, k render.WorldKey) ([]gfx.Insta
 			return nil, nil
 		}
 	}
-	parts := harbor{plants: s.plants, branch: s.branch}
+	var parts harbor
 	err := cfg.Cell(k.X, k.Z, s.seabed, func(site landform.Site) {
 		x, z := site.X+float32(k.X)*coastCellSize, site.Z+float32(k.Z)*coastCellSize
 		if x > 14.6 && x < 18.6 && z > -58.6 && z < -54.1 {
@@ -80,7 +80,12 @@ func (s *harbor) understory(ctx context.Context, k render.WorldKey) ([]gfx.Insta
 		if site.Y < seaLevel+.46 || site.Up < .72 {
 			parts.add(s.outcrop, s.slate, vec{.39, .37, .336}.Mul(.58+site.Variation*.38), pos, vec{.82, .49, .69}.Mul(size), mgl32.HomogRotate3DY(site.Yaw))
 		} else if coastNoise(x*.25, z*.18) > .04 {
-			parts.shrub(pos, size, 1, site.Yaw)
+			// The distant shoreline keeps its crossed, masked branches.
+			for j := range 4 {
+				a := site.Yaw + float32(j)*2.4
+				rot := mgl32.HomogRotate3DY(a).Mul4(mgl32.HomogRotate3DX(.17*float32(j) - .18))
+				parts.add(s.branch, s.plants[1], white.Mul(.83+float32(j)*.11), pos, vec{1.05, .87 + float32(j%2)*.18, 1}.Mul(size), rot)
+			}
 		}
 	})
 	if err != nil {
