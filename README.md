@@ -74,6 +74,18 @@ go test ./harbor/... ./harbor/studio/...
 go run ./harbor/cmd/harborcheck -player ./unpacked/Harbor -out ./captures
 ```
 
+## Release
+
+Push a tag such as `v0.1.0` to publish Linux and Windows archives and installers on its GitHub release. To build the same files locally, commit your changes and run this from the repository, with the SDK checkout beside it.
+
+```sh
+python3 -B ../trogon/packaging/game.py build . ../harbor-dist
+```
+
+The [release guide](https://github.com/TrogonEngine/trogon/blob/main/packaging/README.md) covers the settings in `release.json`.
+
+The files contain the built-in stage. Studio exports are separate.
+
 ## Automatic walks
 
 Use `-autowalk` to follow a capture route once in the live window. The player moves at 60 simulation ticks per second. The camera also samples the path between ticks when the display runs faster. The same shop triggers and plant contacts apply as on foot. Take over at any point with **WASD** or the arrow keys. **B**, **K** and **V** stop the walk and switch cameras. **R** returns to the start. At the end of a route you can keep exploring.

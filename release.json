@@ -1,0 +1,9 @@
+{
+  "name": "harbor",
+  "title": "Harbor",
+  "maintainer": "TrogonEngine <trogonengine@users.noreply.github.com>",
+  "icon": "icon.png",
+  "check": [
+    "-h"
+  ]
+}
