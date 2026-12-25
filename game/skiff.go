@@ -4,9 +4,9 @@ import (
 	"math"
 
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/core/contracts/gfx"
-	"github.com/trogonengine/physics/marine"
-	"github.com/trogonengine/render/surfaces"
+	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/physics/marine"
+	"github.com/trogonengine/trogon/render/surfaces"
 )
 
 // A clinker-built rowing boat, with the stem at +X. The local origin is

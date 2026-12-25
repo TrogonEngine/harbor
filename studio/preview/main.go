@@ -7,9 +7,9 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/trogonengine/core"
-	"github.com/trogonengine/editor/preview"
 	"github.com/trogonengine/harbor/game"
+	"github.com/trogonengine/trogon/core"
+	"github.com/trogonengine/trogon/editor/preview"
 )
 
 func main() {

@@ -7,9 +7,9 @@ import (
 	"image/draw"
 	"image/png"
 
-	"github.com/trogonengine/core/contracts/gfx"
-	"github.com/trogonengine/render"
-	"github.com/trogonengine/render/surfaces"
+	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/render/surfaces"
 )
 
 //go:embed art/*.png art/scans/*.jpg

@@ -9,16 +9,16 @@ import (
 	"uuid"
 
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/core"
-	"github.com/trogonengine/core/contracts/gfx"
-	"github.com/trogonengine/core/contracts/world"
-	"github.com/trogonengine/core/gameplay"
-	store "github.com/trogonengine/core/world"
-	"github.com/trogonengine/editor/document"
-	"github.com/trogonengine/editor/extension"
-	"github.com/trogonengine/editor/project"
-	"github.com/trogonengine/editor/project/module"
 	harborstage "github.com/trogonengine/harbor/stage"
+	"github.com/trogonengine/trogon/core"
+	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/world"
+	"github.com/trogonengine/trogon/core/gameplay"
+	store "github.com/trogonengine/trogon/core/world"
+	"github.com/trogonengine/trogon/editor/document"
+	"github.com/trogonengine/trogon/editor/extension"
+	"github.com/trogonengine/trogon/editor/project"
+	"github.com/trogonengine/trogon/editor/project/module"
 )
 
 type Plugin struct{ core.BasePlugin }

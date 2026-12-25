@@ -4,10 +4,10 @@ import (
 	"math"
 
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/core/contracts/gfx"
-	"github.com/trogonengine/physics/marine"
-	"github.com/trogonengine/render"
-	"github.com/trogonengine/render/dynamicgi/windfield"
+	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/physics/marine"
+	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/render/dynamicgi/windfield"
 )
 
 func (s *harbor) startWind(calm bool) {
