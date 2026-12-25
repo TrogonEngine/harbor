@@ -3,7 +3,7 @@ package game
 import (
 	"math"
 
-	"github.com/trogonengine/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/gfx"
 )
 
 // Wheel-thrown pots share the soil height and the opening at the top.

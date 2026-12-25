@@ -7,8 +7,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/trogonengine/render"
-	"github.com/trogonengine/render/window"
+	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/render/window"
 )
 
 // Keep ordinary throughput measurements separate from synchronous GPU

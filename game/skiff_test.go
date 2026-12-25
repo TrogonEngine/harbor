@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/core/contracts/gfx"
 	harborstage "github.com/trogonengine/harbor/stage"
-	"github.com/trogonengine/render/environment"
+	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/render/environment"
 )
 
 func TestSkiffMeshes(t *testing.T) {

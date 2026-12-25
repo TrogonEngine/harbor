@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	harborstage "github.com/trogonengine/harbor/stage"
-	"github.com/trogonengine/render"
+	"github.com/trogonengine/trogon/render"
 )
 
 // A packaged copy is independent of the process's working directory.

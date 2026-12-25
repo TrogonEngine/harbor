@@ -4,10 +4,10 @@ import (
 	"math"
 	"math/rand/v2"
 
-	"github.com/trogonengine/core/contracts/gfx"
-	"github.com/trogonengine/render"
-	"github.com/trogonengine/render/landform"
-	"github.com/trogonengine/render/surfaces"
+	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/render/landform"
+	"github.com/trogonengine/trogon/render/surfaces"
 )
 
 // Keep the mesh origin outside the street reflection probe.

@@ -11,10 +11,10 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/trogonengine/core"
-	"github.com/trogonengine/editor/project"
-	"github.com/trogonengine/editor/studio"
 	"github.com/trogonengine/harbor/studio/authoring"
+	"github.com/trogonengine/trogon/core"
+	"github.com/trogonengine/trogon/editor/project"
+	"github.com/trogonengine/trogon/editor/studio"
 )
 
 func main() {

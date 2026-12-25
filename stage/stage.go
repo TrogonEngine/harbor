@@ -9,8 +9,8 @@ import (
 	"os"
 
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/core/gameplay"
-	"github.com/trogonengine/render/environment"
+	"github.com/trogonengine/trogon/core/gameplay"
+	"github.com/trogonengine/trogon/render/environment"
 )
 
 // A Group binds an authored pivot to a generated shop or palm. Only

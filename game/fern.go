@@ -3,7 +3,7 @@ package game
 import (
 	"math"
 
-	"github.com/trogonengine/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/gfx"
 )
 
 // A half rosette shared by the street planters. Old fronds arch over
