@@ -7,10 +7,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/trogonengine/harbor/internal/artpack"
 )
 
 type playerBuild struct {
 	source, packager, target string
+	steam                    bool
 }
 
 func (b playerBuild) exportTo(project string) func(context.Context, []byte) (string, error) {
@@ -54,7 +57,22 @@ func (b playerBuild) export(ctx context.Context, out string, data []byte) error 
 	if err = os.WriteFile(filepath.Join(dir, "harbor.stage.json"), data, 0600); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, "python3", "-B", b.packager, "build", b.source, out, "--name", "Harbor", "--target", b.target, "--assets", dir)
+	args := []string{"-B", b.packager, "build", b.source, out, "--name", "Harbor", "--target", b.target, "--assets", dir}
+	if b.steam {
+		if b.target != "linux-amd64" && b.target != "windows-amd64" {
+			return fmt.Errorf("Harbor Steam export requires linux-amd64 or windows-amd64")
+		}
+		root, err := os.OpenRoot(filepath.Join(b.source, "game"))
+		if err != nil {
+			return err
+		}
+		defer root.Close()
+		if err := artpack.Write(root.FS(), dir); err != nil {
+			return err
+		}
+		args = append(args, "--profile", "steam", "--windowed")
+	}
+	cmd := exec.CommandContext(ctx, "python3", args...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	return cmd.Run()
 }

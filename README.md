@@ -145,7 +145,7 @@ Use `go run ./harbor -view mosaic -dry -hour 15.75` to look down the stone path 
 
 Use Go 1.27.1 and the private Trogon v0.7.1-harbor.1 build based on v0.7.0. For the private build, run `go run .` from this repository. Its local `go.work` selects the SDK in `../output/harbor/fullhd/trogon/v0.7.1-harbor.1`. To run the `./harbor` examples from the parent directory, first set `export GOWORK="$PWD/harbor/go.work"`. To reproduce the release without a workspace, use the file proxy and isolated module cache described in the release folder.
 
-The [player](main.go) runs the [game](game) with its embedded art. It needs the core, physics, and rendering modules. The optional [Studio integration](studio) has its own Go module. Both programs read the same [stage data](stage).
+The [player](main.go) runs the [game](game) with embedded art by default. [Steam exports](#steam-exports) load the same art from external packs. The player needs the core, physics, and rendering modules. The optional [Studio integration](studio) has its own Go module. Both programs read the same [stage data](stage).
 
 Run `go run ./harbor -view shopfront -hour 18.6` for a close view of the bakery entrance. Compare it at `-hour 10`. The door has an arched fanlight, a curtained recess and raised wooden panels. Light from the five occupied entrances follows the clock. Clear panes reflect the local probe more strongly at shallow angles. They use the renderer’s `THIN_GLASS` feature and leave the view through the glass undistorted.
 
@@ -231,6 +231,24 @@ python3 -B ../trogon/packaging/game.py build . ../harbor-dist
 The [release guide](https://github.com/TrogonEngine/trogon/blob/main/packaging/README.md) covers the settings in `release.json`.
 
 The files contain the built-in stage. Studio exports are separate.
+
+### Steam exports
+
+From the Harbor repository, export the saved Studio scene with the Steam profile. Use the packager in the adjacent Trogon checkout if your pinned SDK predates this profile. Choose new output paths for each build.
+
+```sh
+go run ./studio -steam -target linux-amd64 -packager ../trogon/packaging/desktop.py -export Harbor-linux.zip
+go run ./studio -steam -target windows-amd64 -packager ../trogon/packaging/desktop.py -export Harbor-windows.zip
+python3 -B ../trogon/packaging/steam.py Harbor-linux.zip Harbor-windows.zip upload \
+  --no-steam-api --app "$APP_ID" --depot "linux-amd64=$LINUX_DEPOT" --depot "windows-amd64=$WINDOWS_DEPOT"
+upload/content/linux-amd64/Harbor -check-stage
+```
+
+Set the three IDs from Steamworks before staging. This prepares local files and an `app_build.vdf` for SteamCMD. Harbor uses Steam for distribution and runs without the Steam API library. Keep `assets/` beside the executable. The `-check-stage` command checks the scene and every pack entry without opening a window.
+
+The [exporter](internal/artpack/build.go) keeps the original baked meshes, texture blocks and mipmaps together by feature. The seven packs cover the quay, market, village, garden, coast, painted atlases and surface scans. The ZIPs are local inputs to the staging tool. SteamPipe handles compression during delivery and restores the packs at install time. Harbor [reads individual entries](internal/artpack/read.go) without extracting a second copy on first launch.
+
+Run `go test -tags=trogon_build_steam ./game` to exercise the scene tests with packs and compare every file against its source.
 
 ## Automatic walks
 
