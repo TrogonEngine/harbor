@@ -63,7 +63,7 @@ func waxyLeaf(r *render.Renderer) (gfx.MaterialID, error) {
 	}
 	maps.UV1 = gfx.TexBaseColor | gfx.TexNormal | gfx.TexMetallicRoughness
 	return r.CreateMaterial(&gfx.MaterialDesc{
-		Label: "waxy leaves", Textures: maps, Surface: foliageExposure(), Alpha: gfx.AlphaMask,
+		Label: "waxy leaves", Textures: maps, Surface: foliageExposure(), Alpha: gfx.AlphaMask, FixedShadowAlpha: true,
 		DoubleSided: true, Wind: gfx.WindBend{Flutter: .255},
 		Params: gfx.MaterialParams{BaseColor: white.Vec4(1), AlphaCutoff: cutoff, Roughness: 1,
 			Clearcoat: .085, Scatter: vec{.34, .57, .13}},

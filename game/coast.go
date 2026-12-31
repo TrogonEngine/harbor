@@ -11,6 +11,7 @@ import (
 const (
 	postSpacing = 2.86
 	postZ       = -18.35
+	postTop     = .795
 )
 
 func (s *harbor) quay() {
@@ -27,7 +28,7 @@ func (s *harbor) quay() {
 			x := side * postSpacing * float32(j)
 			s.rod(vec{x, -.65, postZ}, vec{x, .77, postZ}, .134, s.wood, timber)
 			s.add(s.coil, s.weave, cream, vec{x, .46, postZ}, white, mgl32.Ident4())
-			s.add(s.cap, s.bronze, timber, vec{x, .713, postZ}, white, mgl32.Ident4())
+			s.add(s.cap, s.bronze, timber, vec{x, postTop - .082, postZ}, white, mgl32.Ident4())
 			s.rod(vec{x, .007, postZ}, vec{x, .11, postZ}, .154, s.brass, iron)
 			s.rod(vec{x, .03, postZ}, vec{x, .043, postZ}, .165, s.bronze, timber)
 		}
@@ -90,12 +91,14 @@ func (s *harbor) seawall(side float32) {
 func (s *harbor) waterfront() {
 	first := len(s.objects)
 	s.quay()
+	s.placeCargo()
 	for _, part := range s.coast {
 		s.add(part, s.cliff, white, vec{0, 0, coastZ}, white, mgl32.Ident4())
 	}
 	for _, trees := range s.groves {
 		s.add(trees, s.plants[2], white, vec{0, 0, coastZ}, white, mgl32.Ident4())
 	}
+	s.objects = append(s.objects, s.tropical...)
 	s.shore()
 	s.moorSkiff()
 	for j, x := range []float32{1.68, -7.08} {

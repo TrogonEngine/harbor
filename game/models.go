@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/go-gl/mathgl/mgl32"
+	"github.com/trogonengine/trogon/core/contracts/assets"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
 	"github.com/trogonengine/trogon/render"
 )
@@ -46,6 +47,13 @@ func revolved(name string, steps, rows int, section func(int, float64) ring) *gf
 }
 
 func (s *harbor) models(r *render.Renderer) error {
+	upload := func(m *assets.Mesh, p *cargoPiece) error { return s.uploadCargo(r, m, p) }
+	if err := s.stock.load(upload); err != nil {
+		return err
+	}
+	if err := s.loadPerch(upload); err != nil {
+		return err
+	}
 	for i, part := range skiffMeshes() {
 		id, err := r.CreateMesh(part.MeshData)
 		if err != nil {
@@ -75,7 +83,7 @@ func (s *harbor) models(r *render.Renderer) error {
 			return err
 		}
 		s.coast = append(s.coast, id)
-		if trees := s.shelves[i].forest(); len(trees.Indices) > 0 {
+		for _, trees := range s.shelves[i].forest() {
 			id, err = r.CreateMesh(trees)
 			if err != nil {
 				return err
@@ -83,11 +91,35 @@ func (s *harbor) models(r *render.Renderer) error {
 			s.groves = append(s.groves, id)
 		}
 	}
+	if err := s.loadTropicalTrees(r); err != nil {
+		return err
+	}
+	if err := s.loadRestinga(r); err != nil {
+		return err
+	}
+	if s.enhanced {
+		if err := s.loadPots(r); err != nil {
+			return err
+		}
+	}
+	if err := s.loadArchitecture(r); err != nil {
+		return err
+	}
+	if err := s.loadChapel(r); err != nil {
+		return err
+	}
+	if err := s.loadUnderstory(r); err != nil {
+		return err
+	}
 	recess, err := render.RecessedDisplay(2.51, 1.828, .56, 2.87)
 	if err != nil {
 		return err
 	}
 	room, err := render.RecessedDisplay(1.13, 1.789, .658, 3.45)
+	if err != nil {
+		return err
+	}
+	bay, err := render.RecessedDisplay(.93, 1.435, .120, 3.12)
 	if err != nil {
 		return err
 	}
@@ -100,8 +132,39 @@ func (s *harbor) models(r *render.Renderer) error {
 		data *gfx.MeshData
 	}{
 		{&s.display, recess},
+		{&s.town.room, bay},
+		{&s.town.casing, windowStone()},
+		{&s.town.shutter, shutterRails()},
+		{&s.town.corner, stoneCorner()},
+		{&s.town.course, stringCourse()},
+		{&s.town.gable, roofPediment()},
+		{&s.town.attic, atticVent()},
+		{&s.town.brackets, galleryTimber()},
+		{&s.town.lintel, upperLintel()},
+		{&s.town.lanternArm, wallHook()},
+		{&s.town.field, glazedPanel(18, 12)},
+		{&s.town.ribbon, glazedPanel(24, 2)},
+		{&s.town.dado, glazedPanel(20, 2)},
+		{&s.trap, fishTrap()},
+		{&s.fishBox, fishCrate()},
 		{&s.skiff.painter, skiffPainter()},
 		{&s.signFrame, boardFrame()},
+		{&s.gelato.tray, gelatoTray()},
+		{&s.gelato.fittings, gelatoBrass()},
+		{&s.gelato.canvas, gelatoCanvas(false)},
+		{&s.gelato.valance, gelatoCanvas(true)},
+		{&s.gelato.bulbs, gelatoLights()},
+		{&s.ceramics.casework, cabinet(false)},
+		{&s.ceramics.brass, cabinet(true)},
+		{&s.rack, produceRack()},
+		{&s.runner, produceRunner()},
+		{&s.cards, produceCards()},
+		{&s.gallery.disc, clockDial()},
+		{&s.gallery.hour, clockHand(false)},
+		{&s.gallery.minute, clockHand(true)},
+		{&s.gallery.bracket, clockBracket()},
+		{&s.gallery.border, galleryFrame()},
+		{&s.gallery.dado, glazedPanel(12, 2)},
 		{&s.signArm, boardBracket()},
 		{&s.signBrass, boardFittings()},
 		{&s.signShade, boardShade()},
@@ -113,7 +176,8 @@ func (s *harbor) models(r *render.Renderer) error {
 		{&s.front.fan, fanlightBars()},
 		{&s.front.diffuser, frostedFanlight()},
 		{&s.front.step, threshold()},
-		{&s.front.frame, displayFrame()},
+		{&s.front.frame, displayFrame(true)},
+		{&s.front.plate, displayFrame(false)},
 		{&s.front.lip, displaySill()},
 		{&s.front.corners, displayCorners()},
 		{&s.room, room},
@@ -122,13 +186,7 @@ func (s *harbor) models(r *render.Renderer) error {
 		{&s.drawn, curtains(true)},
 		{&s.railing, ironwork()},
 		{&s.boxRim, trough()},
-		{&s.pail, flowerPail()},
-		{&s.bunch[0], bouquet(0)},
-		{&s.bunch[1], bouquet(1)},
-		{&s.bunch[2], bouquet(2)},
-		{&s.produce[0], turned("orange", 16, ring{.025, -.91}, ring{.49, -.84}, ring{.81, -.59}, ring{.97, -.27}, ring{1, .05}, ring{.89, .47}, ring{.68, .72}, ring{.32, .89}, ring{.02, .824})},
-		{&s.produce[1], turned("lime", 16, ring{.02, -1.15}, ring{.19, -1.02}, ring{.6, -.823}, ring{.884, -.33}, ring{.92, .07}, ring{.79, .52}, ring{.52, .86}, ring{.152, 1.02}, ring{.023, 1.11})},
-		{&s.produce[2], marketApple()},
+		{&s.orangeMesh, marketOrange()},
 		{&s.canopy[0], awningCanvas(0)},
 		{&s.canopy[1], awningCanvas(1)},
 		{&s.hood, turned("lantern hood", 24, ring{.026, .083}, ring{.133, .095}, ring{.136, .106}, ring{.114, .118}, ring{.064, .161}, ring{.039, .165}, ring{.039, .179}, ring{.018, .187}, ring{.014, .213}, ring{.002, .215})},
@@ -139,13 +197,19 @@ func (s *harbor) models(r *render.Renderer) error {
 		{&s.shutter, shutterSlats()},
 		{&s.gables, shopGables()},
 		{&s.ridge, ridgeTiles()},
-		{&s.doors, chapelDoors()},
-		{&s.pull, doorPulls()},
+		{&s.eave, eaveTiles()},
+		{&s.frieze, chapelFrieze()},
 		{&s.casing, portalStone()},
+		{&s.mouldings, doorMouldings()}, {&s.studs, portalMetal()},
 		{&s.flight, stairStone()},
+		{&s.sleeve, postGlass()},
+		{&s.festoon, garlandGlass()},
+		{&s.socket, garlandSocket()},
 		{&s.risers, stairRisers()},
+		{&s.capstone, wallCoping()},
+		{&s.pierBody, pierShaft()},
+		{&s.plinth, chapelPlinth()},
 		{&s.handrail, stairRail()},
-		{&s.bell, towerBell()},
 		{&s.belfryArch, belfryArch()},
 		{&s.spire, towerCap()},
 		{&s.oculus, turned("oculus surround", 40, ring{.41, 0}, ring{.52, 0}, ring{.52, .06}, ring{.49, .08}, ring{.47, .126}, ring{.42, .126}, ring{.41, .12}, ring{.39, .018}, ring{.41, 0})},
@@ -154,8 +218,7 @@ func (s *harbor) models(r *render.Renderer) error {
 		{&s.pedestal, turned("cast pedestal", 32, ring{.232, 0}, ring{.241, .012}, ring{.234, .03}, ring{.186, .046}, ring{.103, .054}, ring{.077, .073}, ring{.064, .121}, ring{.073, .134}, ring{.07, .154}, ring{.047, .166}, ring{.039, .603}, ring{.054, .616}, ring{.055, .631}, ring{.102, .685}, ring{.164, .7}, ring{.164, .72})},
 		{&s.tabletop, turned("walnut table", 64, ring{.001, .706}, ring{.346, .706}, ring{.368, .712}, ring{.372, .724}, ring{.372, .746}, ring{.368, .755}, ring{.352, .759}, ring{.001, .759})},
 		{&s.band, turned("brass rim", 64, ring{.371, .722}, ring{.374, .725}, ring{.374, .737}, ring{.371, .739})},
-		{&s.saucer, turned("saucer", 32, ring{.04, 0}, ring{.078, .009}, ring{.085, .015}, ring{.082, .019}, ring{.046, .009}, ring{.001, .008})},
-		{&s.sleeve, turned("bottle label", 32, ring{.049, 0}, ring{.049, .104})},
+		{&s.saucer, dessertPlate()},
 		{&s.outcrop, coastalRock()},
 		{&s.coil, lineCoil()},
 		{&s.line, hangingLine()},
@@ -167,14 +230,12 @@ func (s *harbor) models(r *render.Renderer) error {
 		{&s.litter, fallenLeaves()},
 		{&s.bezel, turned("uplight bezel", 40, ring{.067, -.038}, ring{.067, .006}, ring{.083, .012}, ring{.085, .018}, ring{.082, .022}, ring{.063, .022}, ring{.061, .024}, ring{.061, .029}, ring{.057, .031}, ring{.054, .028}, ring{.054, .01})},
 		{&s.lens, turned("uplight lens", 40, ring{.056, -.011}, ring{.054, -.004}, ring{.046, -.001}, ring{.001, 0})},
-		{&s.loaf, scoredBread(false)},
-		{&s.baguette, scoredBread(true)},
 		{&s.welt, turned("woven rim", 32, ring{.965, -1}, ring{1, -.9}, ring{1.026, 0}, ring{1, .9}, ring{.965, 1}, ring{.954, 0})},
 		{&s.basket, turned("basket", 32, ring{.03, -.97}, ring{.77, -1}, ring{.84, -.92}, ring{.984, .67}, ring{1, .822}, ring{.993, .979}, ring{.932, 1}, ring{.916, .71}, ring{.74, -.77}, ring{.012, -.77})},
-		{&s.bottle, turned("bottle", 32, ring{.04, 0}, ring{.87, 0}, ring{1, .025}, ring{1, .632}, ring{.95, .692}, ring{.44, .756}, ring{.36, .809}, ring{.34, .954}, ring{.412, .958}, ring{.427, 1}, ring{.029, 1})},
-		{&s.cup, turned("demitasse", 32, ring{.01, 0}, ring{.49, 0}, ring{.57, .09}, ring{.59, .15}, ring{.72, .23}, ring{.88, .48}, ring{1, .968}, ring{.96, 1}, ring{.898, .94}, ring{.868, .76}, ring{.04, .76})},
 		{&s.shade, turned("pendant", 32, ring{.12, .73}, ring{.42, .514}, ring{.99, .017}, ring{1, .102}, ring{.77, .24}, ring{.46, .57}, ring{.28, .74}, ring{.17, .76}, ring{.145, 1}, ring{.024, 1})},
-		{&s.jar, turned("planter", 32, ring{.52, -1}, ring{.64, -.93}, ring{.91, -.24}, ring{.99, .34}, ring{.79, .62}, ring{.82, .74}, ring{.93, .79}, ring{.94, .97}, ring{.83, 1}, ring{.77, .84}, ring{.01, .7})},
+		{&s.orchids.stand, orchidStand()},
+		{&s.orchids.trim, orchidTrim()},
+		{&s.orchids.liner, orchidLiner()},
 		{&s.casework, turned("lighthouse roof", 32, ring{.98, 0}, ring{1, .08}, ring{.91, .21}, ring{.84, .24}, ring{.78, .42}, ring{.56, .61}, ring{.27, .68}, ring{.24, .89}, ring{.18, 1}, ring{.005, 1})},
 		{&s.shaft, turned("reed", 10, ring{1, -1}, ring{.87, 1})},
 		{&s.panel, &gfx.MeshData{Label: "panel", Format: gfx.MeshPosNormalUVTangent, Vertices: []float32{
@@ -247,6 +308,10 @@ func (s *harbor) shrub(p vec, k float32, plant int, angle float32) {
 }
 
 func (s *harbor) pot(p vec, k, angle float32, plant int) {
+	if s.garden.earth.mesh != 0 {
+		s.gardenPot(p, k, angle, plant)
+		return
+	}
 	r := mgl32.HomogRotate3DY(angle)
 	s.add(s.clayPot[plant%2], s.clay, white, p, white.Mul(k), r)
 	first := len(s.objects)

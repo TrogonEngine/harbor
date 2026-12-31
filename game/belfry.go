@@ -76,9 +76,18 @@ func (s *harbor) bellTower(base, lime, trim vec) {
 		s.add(s.shutter, s.patina, timber, at(0, y, -1.067), vec{.68, .5, .58}, mgl32.HomogRotate3DY(math.Pi))
 	}
 	s.box(s.wood, timber, at(0, 7.45, 0), vec{.119, .08, .735})
-	s.add(s.bell, s.bronze, cream, at(0, 6.79, 0), white, mgl32.Ident4())
-	s.rod(at(0, 6.716, 0), at(0, 6.99, 0), .022, s.brass, iron)
-	s.ball(s.bronze, brass, at(0, 6.71, 0), white.Mul(.059))
+	if b := &s.sanctuary.bell; b.mesh != 0 {
+		s.add(b.mesh, b.material, b.tint, at(0, 7.39, 0), white, b.transform)
+		s.rod(at(-.185, 7.35, 0), at(.185, 7.35, 0), .024, s.bronze, brass)
+		// Diffuse daylight entering the front arch lights the embossed bronze.
+		s.lights = append(s.lights, gfx.Light{Type: gfx.LightRect, Position: at(.24, 6.94, -.91),
+			Direction: vec{-.28, .07, 1}.Normalize(), Width: .72, Height: 1.02, Color: vec{1, .91, .77}, Intensity: 1.45, Range: 1.48})
+		s.sanctuary.archLight = len(s.lights)
+	} else {
+		s.add(s.bell, s.bronze, cream, at(0, 6.79, 0), white, mgl32.Ident4())
+		s.rod(at(0, 6.716, 0), at(0, 6.99, 0), .022, s.brass, iron)
+		s.ball(s.bronze, brass, at(0, 6.71, 0), white.Mul(.059))
+	}
 	s.add(s.spire, s.clay, timber, at(0, 8.29, 0), white, mgl32.Ident4())
 	s.rod(at(0, 9.76, 0), at(0, 10.56, 0), .029, s.brass, iron)
 	s.ball(s.bronze, cream, at(0, 9.91, 0), white.Mul(.115))
@@ -91,15 +100,15 @@ func (s *harbor) chapel(base vec) {
 	at := func(x, y, z float32) vec { return base.Add(vec{x, y, z}) }
 	lime, trim := vec{.96, .919, .776}, vec{.84, .493, .172}
 	s.box(s.wall, lime, at(0, 2.61, 3.8), vec{2.78, 2.61, 3.8})
-	s.tiledRoof(at(0, 5.22, 3.8), 2.78, 3.8, lime)
+	s.tiledRoof(at(0, 5.22, 3.8), 2.78, 3.8, lime, true)
 	s.bellTower(at(-3.776, 0, .33), lime, trim)
-	s.box(s.slate, timber, at(0, .215, -.04), vec{2.79, .215, .06})
+	s.add(s.plinth, s.dressed, white, base, white, mgl32.Ident4())
+	s.add(s.frieze, s.border, white, base, white, mgl32.Ident4())
 	s.box(s.wall, trim, at(0, 5.14, -.03), vec{2.99, .105, .155})
 	s.box(s.wall, lime, at(0, 5.24, -.08), vec{3.052, .051, .151})
 	for _, k := range []float32{-1, 1} {
 		s.box(s.wall, trim, at(k*2.62, 2.56, -.05), vec{.177, 2.56, .103})
 		s.box(s.wall, trim, at(k*2.62, 4.946, -.067), vec{.235, .094, .161})
-		s.box(s.wall, lime, at(k*2.62, .326, -.08), vec{.223, .326, .124})
 		s.box(s.wall, trim, at(k*1.187, 1.68, -.071), vec{.112, 1.68, .147})
 		x := k * 1.852
 		s.box(s.bronze, timber, at(x, 2.32, -.044), vec{.082, .203, .051})
@@ -110,8 +119,16 @@ func (s *harbor) chapel(base vec) {
 	s.box(s.wall, trim, at(0, 3.38, -.081), vec{1.395, .094, .217})
 	s.box(s.wall, lime, at(0, 3.481, -.09), vec{1.48, .05, .253})
 	s.portal(at(0, 0, -.26))
-	s.ball(s.frost, vec{.61, 1, 1}, at(0, 4.29, -.038), vec{.423, .423, .056})
+	// Grazing light under the fanlight reaches the carved door and sill.
+	s.lights = append(s.lights, gfx.Light{Type: gfx.LightSpot, Position: at(0, 3.13, -.986),
+		Direction: vec{0, -1, .4}.Normalize(), Inner: .516, Outer: 1.08,
+		Color: vec{1, .79, .55}, Intensity: 5.64, Range: 4.92, Radius: .53})
 	s.add(s.oculus, s.wall, trim, at(0, 4.29, -.048), white, mgl32.HomogRotate3DX(-math.Pi/2))
+	if a := &s.sanctuary; a.window != 0 {
+		s.add(a.window, a.glass, white, at(0, 4.29, -.105), white, mgl32.HomogRotate3DY(math.Pi))
+		return
+	}
+	s.ball(s.frost, vec{.61, 1, 1}, at(0, 4.29, -.038), vec{.423, .423, .056})
 	for i := range 4 {
 		sn, cs := math.Sincos(float64(i) * math.Pi / 4)
 		d := vec{float32(sn) * .421, float32(cs) * .421, 0}

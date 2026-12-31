@@ -12,7 +12,7 @@ import (
 	"github.com/trogonengine/trogon/core/contracts/gfx"
 	"github.com/trogonengine/trogon/core/contracts/world"
 	"github.com/trogonengine/trogon/core/gameplay"
-	store "github.com/trogonengine/trogon/core/world"
+	"github.com/trogonengine/trogon/core/store"
 	"github.com/trogonengine/trogon/editor/document"
 	"github.com/trogonengine/trogon/editor/project"
 	"github.com/trogonengine/trogon/editor/project/module"
@@ -33,7 +33,7 @@ func TestStageRoundTrip(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	app := core.NewApp(store.New(), Plugin{}, gameplay.Plugin{}, stageLights{})
+	app := core.NewApp(store.NewPlugin(), Plugin{}, gameplay.Plugin{}, stageLights{})
 	if err := app.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestStageRoundTrip(t *testing.T) {
 	f.Values.Platforms = map[string]module.Values{
 		"windows": {
 			"harbor.coast": []byte(`{"reflection":512,"ripples":false}`),
-			"harbor.shot":  []byte(`{"quality":"low","adaptive":true,"puddles":25}`),
+			"harbor.shot":  []byte(`{"quality":"low","adaptive":false,"gi":false,"puddles":25}`),
 		},
 	}
 	if err = f.Save(f.Values); err != nil {
@@ -113,7 +113,7 @@ func TestStageRoundTrip(t *testing.T) {
 	if s.Shops[6] != pos || s.Hour != 12.5 || s.Weather.Sky != "rain" || s.Camera[1].Rotation.V[1] >= 0 || !s.ReflectBuildings {
 		t.Fatalf("invalid stage %+v", s)
 	}
-	if s.Quality != "high" || !s.Ripples || s.ReflectionSize != 1024 || s.Adaptive || s.PuddleReflections != .88 {
+	if s.Quality != "high" || !s.Ripples || s.ReflectionSize != 1536 || !s.Adaptive || !s.GI || s.PuddleReflections != .88 {
 		t.Fatal("Windows overrides leaked into Linux")
 	}
 	exported, err := Target("windows").Compile(root, scene, "")
@@ -130,7 +130,7 @@ func TestStageRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w.Quality != "low" || w.Ripples || w.ReflectionSize != 512 || !w.Adaptive || !w.ReflectBuildings || w.Hour != s.Hour || w.PuddleReflections != .25 {
+	if w.Quality != "low" || w.Ripples || w.ReflectionSize != 512 || w.Adaptive || w.GI || !w.ReflectBuildings || w.Hour != s.Hour || w.PuddleReflections != .25 {
 		t.Fatalf("incorrect Windows settings %+v", w)
 	}
 }

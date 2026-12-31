@@ -159,7 +159,7 @@ func TestHarborRainShelter(t *testing.T) {
 }
 
 func TestHarborLampOrigins(t *testing.T) {
-	h := harbor{shops: [4]gfx.MaterialID{1, 2, 3, 4}, market: [4]gfx.MaterialID{5, 6, 7, 8}, lamp: 9, opal: 10}
+	h := harbor{shops: [4]gfx.MaterialID{1, 2, 3, 4}, market: [4]gfx.MaterialID{5, 6, 7, 8}, lamp: 9, opal: 10, festoon: 11, sleeve: 12}
 	h.populate()
 	lit := make(map[vec]int)
 	for _, light := range h.lights {
@@ -167,23 +167,35 @@ func TestHarborLampOrigins(t *testing.T) {
 			lit[light.Position]++
 		}
 	}
-	bulbs, lanterns := 0, 0
+	bulbs, lanterns, festoons, posts := 0, 0, 0, 0
 	for _, obj := range h.objects {
 		pos := obj.Transform.Col(3).Vec3()
 		if (obj.Material != h.lamp && obj.Material != h.opal) || pos[2] < -18 {
 			continue
 		}
+		if obj.Mesh == h.festoon {
+			if lit[pos] != 0 || obj.Material != h.lamp {
+				t.Fatal("plaza bulbs must share the central lantern", pos)
+			}
+			festoons++
+			continue
+		}
 		if lit[pos] != 1 {
 			t.Fatalf("expected one source at bulb %v, got %d", pos, lit[pos])
 		}
-		if obj.Material == h.opal {
+		if obj.Mesh == h.sleeve {
+			posts++
+		} else if obj.Material == h.opal {
 			lanterns++
 		} else {
 			bulbs++
 		}
 	}
-	if lanterns != 14 {
-		t.Fatalf("expected 10 doorway and 4 square lanterns, got %d", lanterns)
+	if posts != 6 || festoons != 40 {
+		t.Fatalf("unexpected rail lights or festoon bulbs: %d, %d", posts, festoons)
+	}
+	if lanterns != 19 {
+		t.Fatalf("expected 10 doorway, 4 side entrance, 4 square and 1 central lantern, got %d", lanterns)
 	}
 	if bulbs != 4*15+8+7 {
 		t.Fatalf("expected 60 string bulbs, 8 sign lamps and 7 downlights, got %d", bulbs)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/weather"
 	"github.com/trogonengine/trogon/physics/marine"
 	"github.com/trogonengine/trogon/render"
 	"github.com/trogonengine/trogon/render/dynamicgi/windfield"
@@ -39,8 +40,8 @@ func (s *harbor) windLoss() float32 {
 	quiet := ease(s.quiet)
 	return quiet + (1-quiet)*lull*.91
 }
-func (s *harbor) wind() gfx.Wind {
-	w := gfx.Wind{Seconds: s.seconds}
+func (s *harbor) wind() weather.Wind {
+	w := weather.Wind{Seconds: s.seconds}
 	if s.quiet >= 1 {
 		return w
 	}
@@ -57,7 +58,7 @@ func (s *harbor) wind() gfx.Wind {
 	// even if the player toggles the wind after a long session.
 	drop := s.windLoss()
 	if drop > 0 {
-		w.Tunnels[0] = gfx.WindTunnel{Start: w.Velocity.Mul(-10), End: w.Velocity.Mul(5), Radius: 150, Speed: -drop * w.Velocity.Len()}
+		w.Tunnels[0] = weather.WindTunnel{Start: w.Velocity.Mul(-10), End: w.Velocity.Mul(5), Radius: 150, Speed: -drop * w.Velocity.Len()}
 	}
 	return w
 }
@@ -65,7 +66,7 @@ func (s *harbor) wind() gfx.Wind {
 // Sample the same gust front as the vertex shader. The broad motion of
 // the crown pivots about the trunk tip, while UV-weighted flutter moves
 // individual fronds. Neither motion translates the trunk or its roots.
-func (s *harbor) swayCrowns(objects []gfx.Instance, w gfx.Wind) {
+func (s *harbor) swayCrowns(objects []gfx.Instance, w weather.Wind) {
 	if s.crown == 0 {
 		return
 	}
@@ -100,7 +101,7 @@ type fleet [2]boatPose
 // The near boat swings at anchor. Farther out a boat crosses the
 // channel and comes about at each end of its circuit. Sample wind
 // at the moving mast, then use the same pose for wash and buoyancy.
-func (s *harbor) fleet(w gfx.Wind) (f fleet) {
+func (s *harbor) fleet(w weather.Wind) (f fleet) {
 	for i, b := range s.boats {
 		t := float64(w.Seconds)
 		var x, z, yaw float32
@@ -146,7 +147,7 @@ func (v *passage) channel() (x, z float32, tangent mgl32.Vec2) {
 	return -2 + 10.5*float32(sn), -41 + 4.3*float32(cs), mgl32.Vec2{10.5 * float32(cs), -4.3 * float32(sn)}
 }
 
-func (v *passage) advance(w gfx.Wind) (float32, float32, mgl32.Vec2) {
+func (v *passage) advance(w weather.Wind) (float32, float32, mgl32.Vec2) {
 	const hz = sailingHz
 	tick := int64(math.Round(float64(w.Seconds) * hz))
 	if !v.started || tick < v.tick {
@@ -206,11 +207,16 @@ func (v *passage) wakes(stern render.Wake) []render.Wake {
 // Normalise the transverse distance by the local plank slope for an
 // even band of foam. The two end planes close the stern and bow.
 func (f *fleet) waterline(x, z float32) float32 {
-	d := float32(3)
+	d := float32(math.Inf(1))
 	for i := range f {
 		b := &f[i]
 		const a, c = hullHalf * waterScale, hullBeam * waterScale
 		dx, dz := x-b.center[0], z-b.center[2]
+		// Certify open water over the whole one-metre displacement disk.
+		if mgl32.Abs(dx) > a+4 || mgl32.Abs(dz) > a+4 {
+			continue
+		}
+		d = min(d, 3)
 		if mgl32.Abs(dx) > a+3 || mgl32.Abs(dz) > a+3 {
 			continue
 		}

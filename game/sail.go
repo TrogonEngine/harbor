@@ -2,6 +2,7 @@ package game
 
 import (
 	"math"
+	"sync"
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
@@ -146,24 +147,53 @@ func (c *sailCloth) bind(p *gfx.FramePacket, o *gfx.Instance) {
 
 type rig struct{ main, jib sailCloth }
 
-func (s *harbor) trim(p *gfx.FramePacket, base, boat int) {
-	b := s.boats[boat]
-	for i := base + b.first; i < base+b.end; i++ {
-		o := &p.Instances[i]
-		var cloth *sailCloth
-		var cut sailCut
-		switch o.Mesh {
-		case s.pennant:
-			flyPennant(p, o)
-			continue
-		case s.sail:
-			cloth, cut = &s.rigs[boat].main, mainCut
-		case s.jib:
-			cloth, cut = &s.rigs[boat].jib, jibCut
-		default:
+// Each boat carries one mainsail and at most one jib. Their solvers own
+// separate state. Keep the solver steps in order within a sail, then bind
+// the palettes in scene order on the frame thread.
+func (s *harbor) trim(p *gfx.FramePacket, base int, boats ...int) {
+	type job struct {
+		cloth    *sailCloth
+		cut      sailCut
+		instance *gfx.Instance
+	}
+	var storage [3 * len(s.rigs)]job
+	jobs := storage[:0]
+	for _, boat := range boats {
+		b := s.boats[boat]
+		for i := base + b.first; i < base+b.end; i++ {
+			o := &p.Instances[i]
+			switch o.Mesh {
+			case s.pennant:
+				jobs = append(jobs, job{instance: o})
+			case s.sail:
+				jobs = append(jobs, job{&s.rigs[boat].main, mainCut, o})
+			case s.jib:
+				jobs = append(jobs, job{&s.rigs[boat].jib, jibCut, o})
+			}
+		}
+	}
+	wind := p.Environment.Wind
+	var group sync.WaitGroup
+	var local job
+	for _, j := range jobs {
+		if j.cloth == nil {
 			continue
 		}
-		cloth.advance(cut, o.Transform, p.Environment.Wind)
-		cloth.bind(p, o)
+		if local.cloth == nil {
+			local = j
+			continue
+		}
+		group.Go(func() { j.cloth.advance(j.cut, j.instance.Transform, wind) })
+	}
+	if local.cloth != nil {
+		local.cloth.advance(local.cut, local.instance.Transform, wind)
+	}
+	group.Wait()
+	for _, j := range jobs {
+		if j.cloth == nil {
+			flyPennant(p, j.instance)
+		} else {
+			j.cloth.bind(p, j.instance)
+		}
 	}
 }

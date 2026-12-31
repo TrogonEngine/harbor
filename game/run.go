@@ -28,6 +28,29 @@ func (*harbor) ID() string { return "harbor" }
 func (*harbor) Requires() []core.Capability {
 	return []core.Capability{gfx.CapRenderer, platform.CapWindow}
 }
+
+func (s *harbor) warmPipelines(r *render.Renderer, formats ...gfx.TextureFormat) error {
+	if err := r.PrewarmBuiltins(formats...); err != nil {
+		return err
+	}
+	// Only warm every layout and winding in the regular GPU profile.
+	// Decals add permutations for every material, and CPU adapters
+	// keep each compiled variant in RAM.
+	if !s.enhanced && r.Caps().DeviceType != gfx.DeviceCPU {
+		return r.PrewarmMaterials()
+	}
+	// Wait for ordinary variants before drawing a representative frame.
+	// The loading frame compiles the remaining variants it needs.
+	deadline := time.Now().Add(5 * time.Minute)
+	for !r.Pipelines().Settled() {
+		if time.Now().After(deadline) {
+			return fmt.Errorf("timed out preparing rendering pipelines")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return nil
+}
+
 func (s *harbor) Init(app *core.App) error {
 	app.MustResource[*gfx.Packets]().AddChangeSource(func(t core.FrameTime) bool { return t.Delta > 0 })
 	r := app.MustResource[gfx.Renderer]().(*render.Renderer)
@@ -35,31 +58,79 @@ func (s *harbor) Init(app *core.App) error {
 		return err
 	}
 	format := app.MustResource[gfx.Device]().(gfx.SurfaceDevice).SurfaceFormat()
-	if err := r.PrewarmBuiltins(format); err != nil {
-		return err
-	}
-	if err := r.PrewarmMaterials(); err != nil {
+	if err := s.warmPipelines(r, format); err != nil {
 		return err
 	}
 	// Drivers can compile at the first draw. Exercise the actual scene
 	// while loading, before presenting a window or starting the clock.
 	// Changing from offscreen to the live target resets temporal history.
-	w, h := app.MustResource[platform.Window]().FramebufferSize()
+	win := app.MustResource[platform.Window]()
+	w, h := win.FramebufferSize()
 	if w > 0 && h > 0 && r.Caps().Backend == gfx.BackendVulkan {
 		var p gfx.FramePacket
 		if err := s.frame(&p, uint32(w), uint32(h), gfx.TargetOffscreen); err != nil {
 			return err
 		}
-		return r.PrewarmFrame(&p)
+		if err := r.PrewarmFrame(&p); err != nil {
+			return err
+		}
+		if loader, ok := win.(interface{ SetSurfacePreparation(func() (bool, error)) }); ok {
+			loader.SetSurfacePreparation(s.prepareSurface(r, win))
+		}
 	}
 	return nil
 }
+
+// Keep the camera and the simulation fixed while filling the indirect
+// lighting grid. The first real frame then reuses the live surface targets.
+// Reuse the packet as capture does, so the wind and cloth never advance.
+func (s *harbor) prepareSurface(r *render.Renderer, win platform.Window) func() (bool, error) {
+	var initial *gfx.FramePacket
+	var start time.Time
+	return func() (bool, error) {
+		w, h := win.FramebufferSize()
+		if w <= 0 || h <= 0 {
+			initial = nil
+			return true, nil
+		}
+		if initial == nil {
+			start = time.Now()
+			initial = &gfx.FramePacket{}
+			if err := s.frame(initial, uint32(w), uint32(h), gfx.TargetSurface); err != nil {
+				return false, err
+			}
+		}
+		initial.Frame++
+		if err := r.Render(initial); err != nil {
+			return false, err
+		}
+		remaining, _ := r.GIProgress()
+		if initial.Frame >= 8 && remaining == 0 && !r.Settled(0).Incomplete {
+			if s.duration > 0 {
+				fmt.Printf("Lighting preparation %d frames in %s\n", initial.Frame, time.Since(start))
+			}
+			initial = nil
+			return true, nil
+		}
+		if time.Since(start) > 2*time.Minute {
+			return false, fmt.Errorf("initial lighting did not settle")
+		}
+		return false, nil
+	}
+}
+
 func (s *harbor) Shutdown(*core.App) error {
 	s.coastDetail.close()
-	if s.ocean != nil {
-		return s.ocean.Close()
+	var err error
+	if s.trikePages.binding != nil {
+		err = s.trikePages.binding.Close()
+		s.trikePages.binding = nil
 	}
-	return nil
+	if s.ocean != nil {
+		err = errors.Join(err, s.ocean.Close())
+		s.ocean = nil
+	}
+	return err
 }
 func (s *harbor) Build(app *core.App) error {
 	if err := app.AddSystem(core.FixedUpdate, core.System{Name: "harbor.walk", ReadsRes: core.Types(core.T[*core.InputSnapshot]()), Run: func(ctx *core.SystemCtx) {
@@ -79,6 +150,7 @@ func (s *harbor) Build(app *core.App) error {
 		w, h := win.FramebufferSize()
 		if s.duration > 0 && s.present != nil {
 			s.observePresent(s.present())
+			s.quality = ctx.MustResource[gfx.Renderer]().(*render.Renderer).AdaptiveStats()
 		}
 		if pk.Extract(ctx.Time()) && w > 0 && h > 0 {
 			// Preview the interval between fixed ticks. A fractional pose
@@ -168,6 +240,69 @@ func (s *harbor) walk(in *core.InputSnapshot) {
 	} else if in.Pressed(core.DeviceKeyboard, platform.KeyB) {
 		s.auto = autoWalk{}
 		s.followWake = !s.followWake
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyC) {
+		s.auto = autoWalk{}
+		s.nextCargoView()
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyX) {
+		s.auto = autoWalk{}
+		s.inspect("armazem", "mergulho", "peixaria", "pargos", "sapateiras", "balanca", "pescado")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyF) {
+		s.auto = autoWalk{}
+		s.inspect("marujo", "breakfast", "esplanada", "torra")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyM) {
+		s.auto = autoWalk{}
+		s.inspect("scooter", "helmet", "valise")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyN) {
+		s.beginWalk(routes["postcard"])
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key1) {
+		s.auto = autoWalk{}
+		s.inspect("gelados", "taca", "casquinhas", "ferragens", "verao", "largo", "limoeiro")
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key0) {
+		s.auto = autoWalk{}
+		s.inspect("ilha", "voo", "serra", "morros", "cume", "canal", "farol", "waterfront")
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key9) {
+		s.beginWalk(routes["galerias"])
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key8) {
+		s.auto = autoWalk{}
+		s.inspect("galeria", "arcada", "relogio", "ponteiros", "mostrador", "gradil", "pilastras", "cafeteria", "livreiro")
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key7) {
+		s.beginWalk(routes["sobrados"])
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key6) {
+		s.auto = autoWalk{}
+		s.inspect("sobrado", "sacada", "entalhes", "ferro", "azulejos", "casario", "ladeira", "varandas", "cantaria", "esquina")
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key5) {
+		s.auto = autoWalk{}
+		s.inspect("sereno", "square", "arandelas", "terrace")
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key4) {
+		s.auto = autoWalk{}
+		s.inspect("jardim", "heliconia", "anturio", "faial", "maranta")
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key3) {
+		s.auto = autoWalk{}
+		s.inspect("capela", "portada", "vitral", "sino", "square")
+	} else if in.Pressed(core.DeviceKeyboard, platform.Key2) {
+		s.auto = autoWalk{}
+		s.inspect("mangueira", "mangas", "cacho", "epifita", "ipes", "florada", "submata", "pedras", "bromelias", "guaimbe", "mata", "mirante", "restinga", "coqueiral", "amendoeira", "encosta")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyZ) {
+		s.auto = autoWalk{}
+		s.inspect("ceramica", "bilha", "travessa", "galo", "olaria", "sala")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyO) {
+		s.auto = autoWalk{}
+		s.inspect("livraria", "caravela", "atlas", "globo")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyQ) {
+		s.auto = autoWalk{}
+		s.inspect("orquideas", "orquidario", "pintada", "falena", "cattleya")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyE) {
+		s.auto = autoWalk{}
+		s.inspect("flowers", "buques", "girassois", "cesto", "hortensia", "regador")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyU) {
+		s.auto = autoWalk{}
+		s.inspect("bread", "bicycle", "orchard", "quitanda", "uvas", "abacaxi", "bananas", "safra")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyY) {
+		s.auto = autoWalk{}
+		s.inspect("cormorant")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyI) {
+		s.auto = autoWalk{}
+		s.inspect("broadside", "cormorant", "creel")
 	} else if in.Pressed(core.DeviceKeyboard, platform.KeyK) {
 		s.auto = autoWalk{}
 		if s.camera == viewpoints["skiff"] && !s.followWake && !s.cinematic {
@@ -255,7 +390,7 @@ func marketPose(progress float32) viewpoint {
 type sceneOptions struct {
 	metrics                       string
 	captureFPS                    int
-	noGodRays                     bool
+	noGodRays, enhanced           bool
 	stage                         *harborstage.Stage
 	cinematic                     bool
 	view, shadowView              string
@@ -279,7 +414,7 @@ func (s *harbor) captureFrame(i, frames int, options sceneOptions) {
 		}
 		t := float32(progress)
 		switch options.view {
-		case "lane", "market", "ferns", "ascent", "delivery":
+		case "lane", "market", "ferns", "ascent", "delivery", "postcard", "sobrados", "galerias":
 			if options.view != "lane" || !clock.active {
 				s.place(routes[options.view].pose(t))
 			}
@@ -297,7 +432,7 @@ func (s *harbor) captureFrame(i, frames int, options sceneOptions) {
 }
 
 func (a sceneOptions) scene() *harbor {
-	s := &harbor{noGodRays: a.noGodRays, stage: a.stage, cinematic: a.cinematic, z: startZ, dry: a.dry, reference: a.reference, painted: a.painted, clock: a.clock, shadowView: a.shadowView}
+	s := &harbor{enhanced: a.enhanced, noGodRays: a.noGodRays, stage: a.stage, cinematic: a.cinematic, z: startZ, dry: a.dry, reference: a.reference, painted: a.painted, clock: a.clock, shadowView: a.shadowView}
 	s.startWind(a.calm)
 	return s
 }
@@ -326,13 +461,8 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 	if err = s.build(r); err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, s.ocean.Close()) }()
-	defer s.coastDetail.close()
-	if err = r.PrewarmBuiltins(); err != nil {
-		return err
-	}
-
-	if err = r.PrewarmMaterials(); err != nil {
+	defer func() { err = errors.Join(err, s.Shutdown(nil)) }()
+	if err = s.warmPipelines(r); err != nil {
 		return err
 	}
 	w, h := uint32(width), uint32(width*9/16)
@@ -397,6 +527,10 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 		}
 		if options.metrics != "" {
 			monitor.observe(r.Stats(), r.VirtualShadowStats())
+			if n := r.GIWork().ProbeBudget; i > 0 && n > 0 {
+				monitor.ScheduledProbes += n
+				monitor.ProbeBatches++
+			}
 		}
 		if stream {
 			// Only settled RGBA frames may enter the encoder. Avoid printing
@@ -444,6 +578,9 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 	caps := dev.Caps()
 	fmt.Printf("%v  %dx%d  %d instances\n", caps.String(), w, h, len(p.Instances))
 	fmt.Printf("Shore cells %d resident, %d pending\n", s.coastDetail.stats.Resident, s.coastDetail.stats.Pending)
+	if s.enhanced {
+		fmt.Printf("Quay: %d surface decals drawn, %d overflow, %d resident tricycle pages, wave refraction %t, reflection size %d\n", r.Stats().Decals.Drawn, r.Stats().Decals.Overflow, s.trikePages.resident, s.refraction != nil, s.oceanConfig().ReflectionSize)
+	}
 	if cfg.DynamicGI.Enabled {
 		remaining, active := r.GIProgress()
 		fmt.Printf("Automatic GI active=%t proxies=%d remaining=%d\n", active, len(p.GIProxies), remaining)
@@ -497,10 +634,10 @@ func Run() error {
 	vsync := flag.Bool("vsync", false, "wait for display refresh when rendering to a window")
 	capFPS := flag.Int("fps", 60, "surface frame rate cap (0 uncapped)")
 	duration := flag.Duration("duration", 0, "close after this much time in the scene")
-	autowalk := flag.Bool("autowalk", false, "walk the lane, market, ferns, ascent or delivery route once in the window")
+	autowalk := flag.Bool("autowalk", false, "walk the lane, market, ferns, ascent, delivery, postcard, sobrados or galerias route once in the window")
 	calm := flag.Bool("calm", false, "start with no local wind on sails and trees")
 	dry := flag.Bool("dry", false, "start without rain or standing water")
-	view := flag.String("view", "lane", "capture lane, timelapse, market, cafe, counter, bakery, shopfront, bread, fruit, florist, balcony, palms, planter, mosaic, garden, ferns, quay, bay, rig, wake, canopy, inland, square, terrace, ascent, waterfront, bicycle, delivery, sign, signback, skiff or rays")
+	view := flag.String("view", "lane", "capture lane, ilha, voo, serra, morros, cume, canal, farol, galeria, arcada, relogio, ponteiros, mostrador, gradil, pilastras, cafeteria, livreiro, galerias, sobrado, entalhes, ferro, azulejos, varandas, esquina, casario, sacada, ladeira, cantaria, sobrados, timelapse, market, sereno, arandelas, gelados, taca, casquinhas, ferragens, verao, largo, limoeiro, ceramica, bilha, travessa, galo, olaria, sala, viela, armazem, mergulho, peixaria, pargos, sapateiras, balanca, pescado, cafe, counter, torra, marujo, breakfast, esplanada, bakery, shopfront, bread, livraria, caravela, atlas, globo, fruit, orchard, quitanda, uvas, abacaxi, bananas, safra, florist, orquideas, orquidario, pintada, falena, cattleya, flowers, buques, girassois, cesto, hortensia, regador, balcony, palms, planter, mosaic, garden, ferns, cargo, tackle, catch, gull, marketday, tabby, citrus, lifebuoy, lantern, crabs, quay, bay, rig, wake, canopy, inland, encosta, mirante, restinga, coqueiral, amendoeira, mata, mangueira, mangas, cacho, epifita, ipes, florada, submata, pedras, bromelias, guaimbe, square, jardim, heliconia, anturio, faial, maranta, capela, portada, vitral, sino, terrace, ascent, waterfront, bicycle, delivery, scooter, helmet, valise, postcard, sign, signback, skiff, broadside, cormorant, flight, creel or rays")
 	shadowView := flag.String("shadow-view", "all", "debug lighting: all, raw, sun, sun-contact, local, ao or none")
 	painted := flag.Bool("painted", false, "use the original painted lane, timber and procedural rock materials")
 	reference := flag.Bool("reference", false, "full-rate 256px reflection probes, full-resolution atmosphere and MSAA 4x")
@@ -509,7 +646,8 @@ func Run() error {
 	lapse := flag.Bool("timelapse", false, "cycle through one day, keeping the chosen camera")
 	period := flag.Duration("day-duration", defaultDay, "length of an interactive 24-hour cycle")
 	hour := flag.Float64("hour", -1, "freeze at a local hour [0,24), or start the timelapse there")
-	gi := flag.Bool("gi", false, "enable Vulkan dynamic indirect lighting")
+	enhanced := flag.Bool("enhanced", true, "use glass shadows, virtual texture pages, dock decals and coastal wave refraction")
+	gi := flag.Bool("gi", true, "enable Vulkan dynamic indirect lighting")
 	profile := flag.Bool("profile", false, "report CPU and GPU time by render pass for a multi-frame PNG capture")
 	flag.Parse()
 	stage, err := loadStage(*stagePath)
@@ -536,6 +674,9 @@ func Run() error {
 		}
 		if !explicit["day-duration"] {
 			*period = opts.clock.period
+		}
+		if !explicit["enhanced"] {
+			*enhanced = stage.Quality != "low"
 		}
 		if !explicit["gi"] {
 			*gi = stage.GI
@@ -574,14 +715,14 @@ func Run() error {
 	if *width < 128 || *width > 7680 || *frames < 1 {
 		return fmt.Errorf("invalid dimensions or frame count")
 	}
-	opts := sceneOptions{noGodRays: !*godRays, metrics: *metrics, captureFPS: *captureFPS, stage: stage, cinematic: cinematic, view: *view, shadowView: *shadowView, dry: *dry, calm: *calm, reference: *reference, painted: *painted, clock: clock}
+	opts := sceneOptions{enhanced: *enhanced, noGodRays: !*godRays, metrics: *metrics, captureFPS: *captureFPS, stage: stage, cinematic: cinematic, view: *view, shadowView: *shadowView, dry: *dry, calm: *calm, reference: *reference, painted: *painted, clock: clock}
 	cfg := opts.graphics(*aa, *af, *gi)
-	if stage != nil && !explicit["adaptive"] && *out == "" && !*gi && !*reference && *capFPS > 0 {
-		*adaptive = stage.Adaptive
+	if !explicit["adaptive"] && *out == "" && !*reference && *capFPS > 0 {
+		*adaptive = stage == nil || stage.Adaptive
 	}
 	if *adaptive {
-		if *out != "" || *reference || *gi || *capFPS <= 0 {
-			return fmt.Errorf("-adaptive needs a capped window without GI or reference rendering")
+		if *out != "" || *reference || *capFPS <= 0 {
+			return fmt.Errorf("-adaptive needs a capped window outside reference rendering")
 		}
 		cfg.AdaptiveFrameBudget = time.Second / time.Duration(*capFPS)
 	}
@@ -596,7 +737,7 @@ func Run() error {
 	if *out != "" {
 		return capture(os.Stdout, *out, *width, *frames, opts, *profile, cfg)
 	}
-	win := window.New(window.Config{SwapchainPacing: *pace, NoVSync: !*vsync, MaxFPS: *capFPS, Title: clock.title(), Width: *width, Height: *width * 9 / 16})
+	win := window.NewPlugin(window.Config{SwapchainPacing: *pace, NoVSync: !*vsync, MaxFPS: *capFPS, Title: clock.title(), Width: *width, Height: *width * 9 / 16})
 	s := opts.scene()
 	s.present = win.Stats
 	s.duration, s.title = *duration, clock.title()
@@ -621,6 +762,9 @@ func Run() error {
 		s.observePresent(stats)
 		fmt.Printf("Surface %dx%d submitted %d presents %d VSync %t\n", stats.SurfaceW, stats.SurfaceH, s.frames, stats.Presents, *vsync)
 		s.surface.presentReport(os.Stdout)
+		if a := s.quality; a.Enabled {
+			fmt.Printf("Adaptive scale %.3f, GPU %s including GI %s, samples %d changes %d failures %d\n", a.Scale, a.LastGPU, a.LastGI, a.Samples, a.Changes, a.Failures)
+		}
 	}
 	return nil
 }

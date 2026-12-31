@@ -276,10 +276,11 @@ func (s *harbor) parkBicycle() {
 	}
 	for i, h := range []float32{.247, .291, .261} {
 		side := float32(i - 1)
-		rot := mgl32.HomogRotate3DX(.224 * side).Mul4(mgl32.HomogRotate3DZ(.18 - .47*side*side)).Mul4(mgl32.HomogRotate3DY(-1.42 + .48*side))
+		lean := [...]float32{-.012, .18, -.29}[i]
+		rot := mgl32.HomogRotate3DX(.224 * side).Mul4(mgl32.HomogRotate3DZ(lean)).Mul4(mgl32.HomogRotate3DY(-1.42 + .48*side))
 		bottom := vec{basketX - .034 + .062*side*side, .781, .064 * side}
 		center := bottom.Add(rot.Mat3().Mul3x1(vec{0, h, 0}))
-		s.add(s.baguette, s.crust, vec{2.01, 2.38, 2.23}.Mul(1-.12*side), base.Add(facing.Mat3().Mul3x1(center)), vec{1, h / .28, 1}, facing.Mul4(rot))
+		s.baguette(base.Add(facing.Mat3().Mul3x1(center)), h, white.Mul(1.43-.13*side), facing.Mul4(rot))
 	}
 }
 

@@ -26,6 +26,7 @@ func (s *harbor) rod(a, b vec, rad float32, mat gfx.MaterialID, c vec) {
 func (s *harbor) populate() []render.Cable {
 	rng := rand.New(rand.NewPCG(78, 541))
 	var anchors [4][2]float32
+	var corners [2]vec
 	// The stone courses cross the road. One repeat is about 2.4 metres.
 	for z := -8; z <= 8; z++ {
 		width := 2
@@ -67,6 +68,9 @@ func (s *harbor) populate() []render.Cable {
 			c := (i + side*3) % 5
 			face := mgl32.HomogRotate3DY(-sign * math.Pi / 2)
 			s.house(at, face, h, plaster[c], shutters[c], i, side)
+			if i == 0 {
+				corners[side] = at(-.09, h-.38, 2.51)
+			}
 			stopHere := i > 0 && i <= len(stations) && sign*stations[i-1][0] > 0
 			s.doorLantern(at, sign, stopHere)
 			if i == 1 || i == 3 {
@@ -77,7 +81,16 @@ func (s *harbor) populate() []render.Cable {
 				s.hangingSign(at, side+2*(i/2), u, 2.67+.07*float32(side))
 			}
 			if (i+side)%3 != 2 && i != 1 {
-				s.balcony(at, 3.14, shutters[c], face)
+				style := plainRails
+				if i == 0 && side == 0 {
+					style = clockRails
+				} else if i == 0 || i == 3 {
+					style = shellRails
+				}
+				s.balcony(at, 3.14, shutters[c], face, style)
+				if i == 0 {
+					s.shopGallery(at, face, side)
+				}
 			}
 			if i == 2 || i == 4 {
 				s.awning(at, sign, shutters[c])
@@ -113,7 +126,17 @@ func (s *harbor) populate() []render.Cable {
 				s.downlight(at(.716, 2.302, u), vec{0, -1, 0}, 1.86, 3.17)
 				stop.window = len(s.lights)
 			}
-			s.lights = append(s.lights, gfx.Light{Type: gfx.LightRect, Shadows: true, Position: at(.39, 1.73, .64), Direction: vec{-sign, -.12, 0}, Width: 2.08, Height: 1.38, Color: vec{1, .56, .28}, TwoSided: true, Intensity: 2.76, Range: 3.06})
+			window := gfx.Light{Type: gfx.LightRect, Shadows: true, Position: at(.39, 1.73, .64), Direction: vec{-sign, -.12, 0}, Width: 2.08, Height: 1.38, Color: vec{1, .56, .28}, TwoSided: true, Intensity: 2.76, Range: 3.06}
+			if slot == 7 {
+				// Clear the upper shelf. The former vertical emitter cut
+				// through the fruit and left sharp unlit patches on it.
+				window.Position = at(.743, 1.903, .55)
+				window.Direction = vec{.59, -1, 0}.Normalize()
+				window.Width, window.Height = 1.91, .39
+				window.Color = vec{1, .786, .535}
+				window.Intensity = 2.49
+			}
+			s.lights = append(s.lights, window)
 			s.endGroup(slot)
 		}
 		for row := range palmRows {
@@ -158,25 +181,16 @@ func (s *harbor) populate() []render.Cable {
 		s.lights = append(s.lights, gfx.Light{Type: gfx.LightSpot, Position: wire(0).Sub(vec{0, .22, 0}), Direction: vec{0, -1, 0}, Inner: .99, Outer: 1.35, Color: filament, Intensity: 6.3, Range: 5.8, Radius: .38, Shadows: true, Volumetric: .23})
 	}
 	s.parkBicycle()
+	s.parkScooter()
+	s.parkGelato()
 	s.inland()
+	cables = s.squareLights(cables, corners)
 	if s.stage != nil && s.stage.ReflectBuildings {
 		for i := streetStart; i < len(s.objects); i++ {
 			s.objects[i].ReflectInWater = true
 		}
 	}
 	return cables
-}
-
-// A complete pair of louvred shutters, in local coordinates with +Z out.
-func (s *harbor) shutterWindow(origin vec, face mgl32.Mat4, accent vec) {
-	at := func(x, y, z float32) vec { return origin.Add(face.Mat3().Mul3x1(vec{x, y, z})) }
-	s.add(s.cube, s.wall, cream, at(0, 0, .033), vec{.56, .828, .066}, face)
-	s.add(s.frameWood, s.wood, timber, at(0, 0, .11), vec{.79, .81, .7}, face)
-	for _, k := range []float32{-1, 1} {
-		s.add(s.cube, s.paint, accent, at(k*.227, 0, .157), vec{.221, .69, .043}, face)
-		s.add(s.shutter, s.patina, accent, at(k*.227, 0, .2), vec{.95, .75, .74}, face)
-	}
-	s.add(s.cube, s.wall, cream, at(0, -.822, .095), vec{.615, .05, .152}, face)
 }
 
 func (s *harbor) house(at facade, face mgl32.Mat4, h float32, wall, accent vec, i, side int) {
@@ -188,13 +202,7 @@ func (s *harbor) house(at facade, face mgl32.Mat4, h float32, wall, accent vec, 
 		if i == 4 {
 			end, rot = -1, mgl32.HomogRotate3DY(math.Pi)
 		}
-		s.box(s.slate, timber, at(-2, .29, end*2.506), vec{2, .29, .055})
-		s.box(s.wall, cream, at(-2, h-.15, end*2.52), vec{2, .093, .124})
-		for _, d := range []float32{-1.09, -2.94} {
-			for _, y := range []float32{1.66, h - 1.41} {
-				s.shutterWindow(at(d, y, end*2.5), rot, accent)
-			}
-		}
+		s.shopEnd(elevation{at(-2, 0, end*2.5), rot}, h, accent, side+i/2)
 	}
 	for _, u := range []float32{-2.412, 2.412} {
 		s.box(s.wall, wall, at(-.552, h/2, u), vec{.401, h / 2, .084})
@@ -214,7 +222,7 @@ func (s *harbor) house(at facade, face mgl32.Mat4, h float32, wall, accent vec, 
 		s.box(s.wall, cream, at(0, 3.06+k*.093, 0), vec{.132 - .041*k, .045, 2.495})
 		s.box(s.wall, cream, at(0, h-.19+k*.068, 0), vec{.15 - .025*k, .048, 2.49})
 	}
-	s.shopRoof(at, h, wall, accent, i)
+	s.tiledRoof(at(-2, h, 0), 2, 2.5, wall, true)
 	s.rod(at(.107, .15, 2.312), at(.107, h-.123, 2.312), .061, s.brass, iron)
 	for _, y := range []float32{.33, 1.932, 2.877, h - .626} {
 		s.rod(at(.107, y, 2.312), at(.107, y+.038, 2.312), .072, s.brass, brass)
@@ -234,12 +242,29 @@ func (s *harbor) house(at facade, face mgl32.Mat4, h float32, wall, accent vec, 
 	}
 	s.box(base, white, at(-.065, .4, .64), vec{.118, .3, 1.26})
 	s.add(s.front.lip, s.wood, timber, at(0, 0, .64), white, face)
-	s.add(s.display, store, white, at(-.124, 1.598, .64), white, face)
-	s.displayProps(at, store)
+	back := store
+	if side == 0 && i == 0 {
+		back = s.wood
+	}
+	s.add(s.display, back, white, at(-.124, 1.598, .64), white, face)
+	s.displayProps(at, face, store, side)
 	s.add(s.panel, s.glass, white, at(-.018, 1.6, .64), vec{1.22, .88, 1}, face)
-	s.add(s.front.frame, s.patina, white, at(0, 0, .64), white, face)
+	frame := s.front.frame
+	if side == 0 && i == 0 || store == s.shops[3] || store == s.market[0] || store == s.market[1] || store == s.market[2] {
+		// Keep the full display clear of the vertical muntins.
+		frame = s.front.plate
+	}
+	s.add(frame, s.patina, white, at(0, 0, .64), white, face)
 	if i == 1 || i == 3 {
 		s.add(s.front.corners, s.bronze, cream, at(0, 0, .64), white, face)
+	}
+	if i == 0 || i == 1 || i == 3 && side == 0 {
+		for _, u := range []float32{-2.281, -.82, 2.066} {
+			s.joinery(elevation{at(-.028, .099, u), face}, s.town.art.pilaster, 0, 0)
+		}
+		if i == 0 || side == 0 {
+			s.add(s.gallery.dado, s.town.glaze, white, at(.061, .427, .64), vec{1.168, .191, 1}, face)
+		}
 	}
 	s.entrance(at, face, accent, i == 1 || i == 3 || i == 2 && side == 1)
 }
@@ -260,29 +285,15 @@ func (s *harbor) awning(at facade, sign float32, c vec) {
 // A bistro set at the café window.
 func (s *harbor) cafe(at facade) {
 	center := at(.64, .103, .21)
+	s.cafeBase = center
 	id := mgl32.Ident4()
 	s.add(s.pedestal, s.brass, iron, center, white, id)
 	s.add(s.tabletop, s.wood, white, center, white, id)
 	s.add(s.band, s.bronze, white, center, white, id)
-	s.add(s.jar, s.tile, white, center.Add(vec{0, .832, 0}), vec{.069, .074, .069}, mgl32.Ident4())
-	s.shrub(center.Add(vec{0, .886, 0}), .18, 0, 1)
+	s.cafeProp(s.posy, center.Add(vec{0, tableTop, 0}), posyYaw)
+	s.cafeProp(s.marujo, center.Add(dogOffset), dogYaw)
 	for _, k := range []float32{-1, 1} {
-		p := center.Add(vec{.064 * k, .759, .217 * k})
-		s.add(s.saucer, s.porcelain, cream, p, white, id)
-		s.add(s.cup, s.porcelain, white, p.Add(vec{0, .007, 0}), vec{.047, .073, .047}, mgl32.Ident4())
-		s.ball(s.porcelain, vec{.064, .023, .005}, p.Add(vec{0, .073, 0}), vec{.041, .0015, .041})
-		// A teaspoon rests on the rim of each saucer.
-		bowl := p.Add(vec{-.058 * k, .017, .033})
-		s.ball(s.bronze, white, bowl, vec{.011, .003, .016})
-		s.rod(bowl, bowl.Add(vec{-.028 * k, .005, -.101}), .003, s.bronze, white)
-		// The small loop joins the cup at the top and at the foot.
-		for j := range 7 {
-			edge := func(i int) vec {
-				u := float64(i) * math.Pi / 7
-				return p.Add(vec{k * (.036 + .024*float32(math.Sin(u)) - .006*float32(math.Cos(u))), .045 - .021*float32(math.Cos(u)), 0})
-			}
-			s.rod(edge(j), edge(j+1), .0046, s.porcelain, white)
-		}
+		s.breakfast(center, k)
 		chair := at(.662, .103, .21+.614*k)
 		rot := mgl32.HomogRotate3DY((1-k)*math.Pi/2 + .105*k)
 		s.add(s.chair, s.wood, white, chair, white, rot)

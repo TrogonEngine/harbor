@@ -9,13 +9,14 @@ import (
 )
 
 const (
-	stairHalf = float32(3.12)
-	nosing    = float32(.036)
-	treadTop  = float32(.005)
-	railX     = float32(3.04)
+	stairHalf      = float32(3.12)
+	nosing         = float32(.036)
+	treadTop       = float32(.005)
+	stoneThickness = float32(.057)
+	railX          = float32(3.04)
 )
 
-// Cut each course from different parts of the quarry scan. Keep the
+// Cut each course from different parts of the worn surface. Keep the
 // front edges on the rain contact plane and the joints out of line.
 func stairStone() *gfx.MeshData {
 	m := &gfx.MeshData{Label: "limestone flight and landing", Format: gfx.MeshPosNormalUVTangentUV1Color}
@@ -34,28 +35,21 @@ func stairStone() *gfx.MeshData {
 			// lighter by foot traffic. Match the top of the stone to y.
 			centre := (x + end) * .5
 			wear := 1 - ease(mgl32.Abs(centre)/stairHalf)
-			col := vec{.683, .633, .555}.Mul(.79 + .16*rng.Float32() + .12*wear)
+			col := vec{.83, .82, .778}.Mul(.87 + .10*rng.Float32() + .1*wear)
 			uv := mgl32.Vec2{rng.Float32(), rng.Float32()}
-			tintedBlock(m, vec{centre, y - .03, z + depth/2}, vec{(end-x)*.5 - .003, .03, depth/2 - .001}, .008+.004*rng.Float32(), col, uv)
+			tintedBlock(m, vec{centre, y - stoneThickness/2, z + depth/2}, vec{(end-x)*.5 - .0018, stoneThickness / 2, depth/2 - .001}, .005+.002*rng.Float32(), col, uv)
 			x = end
 		}
 	}
 	for i := range steps {
-		lay(stairHalf, tread+nosing, float32(i)*tread-nosing, float32(i+1)*rise+treadTop, i%2 == 1)
+		z, y := float32(i)*tread, float32(i+1)*rise+treadTop
+		lay(stairHalf, tread+nosing, z-nosing, y, i%2 == 1)
+		// A recessed mortar bed supports the nosing. Blue enamel should
+		// never show through the narrow joints between the top stones.
+		tintedBlock(m, vec{0, y - rise/2 - .007, z + tread/2}, vec{stairHalf - .001, rise/2 - .003, tread/2 - .004}, .002, white.Mul(.29), mgl32.Vec2{})
 	}
 	for j := range 6 {
 		lay(4.48, .54, landingZ-stairZ+.54*float32(j), terraceY+treadTop, j%2 == 0)
-	}
-	return m
-}
-
-func stairRisers() *gfx.MeshData {
-	m := &gfx.MeshData{Label: "glazed stair risers", Format: gfx.MeshPosNormalUVTangent}
-	for i := range steps {
-		// Recess the tiled face under the limestone. The back of each
-		// course supports the nose of the next one.
-		y := float32(i+1)*rise - .007
-		roundedBlock(m, vec{0, y/2 - .01, (float32(i) + .5) * tread}, vec{stairHalf, y/2 + .01, tread * .5}, .004)
 	}
 	return m
 }
@@ -81,6 +75,18 @@ func stairRail() *gfx.MeshData {
 				line(at(j, y-.022), at(j, y+.022), .039)
 			}
 			line(at(j, -.056), at(j, .064), .054)
+			if j%8 == 0 {
+				// Four vertical ribs protect the opal glass between the collars.
+				for _, x := range []float32{-.034, .034} {
+					for _, z := range []float32{-.034, .034} {
+						p := at(j, sleeveHeight).Add(vec{x, 0, z})
+						line(p.Sub(vec{0, .113, 0}), p.Add(vec{0, .113, 0}), .0035)
+					}
+				}
+				for _, d := range []float32{-.119, .119} {
+					line(at(j, sleeveHeight+d-.014), at(j, sleeveHeight+d+.014), .052)
+				}
+			}
 		} else {
 			line(at(j, .13), at(j, .75), .012)
 			line(at(j, .406), at(j, .46), .023)
@@ -112,8 +118,8 @@ func stairRail() *gfx.MeshData {
 func (s *harbor) stairway() {
 	start := vec{0, 0, stairZ}
 	id := mgl32.Ident4()
-	s.add(s.flight, s.limestone, white, start, white, id)
-	s.add(s.risers, s.tile, vec{.616, .653, .708}, start, white, id)
+	s.add(s.flight, s.dressed, white, start, white, id)
+	s.add(s.risers, s.border, white, start, white, id)
 	for _, x := range []float32{-railX, railX} {
 		s.add(s.handrail, s.bronze, iron, start.Add(vec{x, 0, 0}), white, id)
 	}

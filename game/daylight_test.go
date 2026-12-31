@@ -10,6 +10,7 @@ import (
 	"github.com/trogonengine/trogon/core"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
 	"github.com/trogonengine/trogon/core/contracts/platform"
+	"github.com/trogonengine/trogon/core/contracts/weather"
 	"github.com/trogonengine/trogon/render/environment"
 )
 
@@ -180,6 +181,55 @@ func TestClockControlsAndView(t *testing.T) {
 		t.Fatal("could not switch to skiff")
 	}
 	x, z := h.x, h.z
+	for _, name := range []string{"broadside", "cormorant", "creel"} {
+		tap(platform.KeyI)
+		if h.camera != viewpoints[name] || h.auto.pose != nil || h.followWake || h.cinematic {
+			t.Fatal("missing skiff close-up", name)
+		}
+	}
+	tap(platform.KeyI)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z {
+		t.Fatal("close-up moved player")
+	}
+	tap(platform.KeyY)
+	if h.camera != viewpoints["cormorant"] {
+		t.Fatal("Y did not follow bird")
+	}
+	tap(platform.KeyY)
+	if h.camera != (viewpoint{}) {
+		t.Fatal("Y did not return")
+	}
+	for _, name := range []string{"gelados", "taca", "casquinhas", "ferragens", "verao", "largo", "limoeiro"} {
+		tap(platform.Key1)
+		if h.camera != viewpoints[name] {
+			t.Fatal("missing gelato view", name)
+		}
+	}
+	tap(platform.Key1)
+	if h.camera != (viewpoint{}) {
+		t.Fatal("1 did not return")
+	}
+	for _, name := range []string{"ceramica", "bilha", "travessa", "galo", "olaria", "sala"} {
+		tap(platform.KeyZ)
+		if h.camera != viewpoints[name] {
+			t.Fatal("missing pottery view", name)
+		}
+	}
+	tap(platform.KeyZ)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z {
+		t.Fatal("pottery tour moved the player")
+	}
+	for _, name := range []string{"bread", "bicycle", "orchard", "quitanda", "uvas", "abacaxi", "bananas", "safra"} {
+		tap(platform.KeyU)
+		if h.camera != viewpoints[name] {
+			t.Fatal("missing market close-up", name)
+		}
+	}
+	tap(platform.KeyU)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z || h.lit != 1 {
+		t.Fatal("market view lost walking state")
+	}
+	tap(platform.KeyK)
 	tap(platform.KeyK)
 	if h.camera != (viewpoint{}) || h.x != x || h.z != z {
 		t.Fatal("could not return to walking position")
@@ -188,6 +238,100 @@ func TestClockControlsAndView(t *testing.T) {
 	tap(platform.KeyK)
 	if h.followWake || h.camera != viewpoints["skiff"] {
 		t.Fatal("wake camera still active")
+	}
+	tap(platform.KeyC)
+	if h.camera != viewpoints["cargo"] || h.followWake || h.cinematic {
+		t.Fatal("could not inspect the delivery")
+	}
+	tap(platform.KeyC)
+	if h.camera != viewpoints["tackle"] {
+		t.Fatal("could not inspect the fishing gear")
+	}
+	for _, name := range []string{"catch", "gull", "marketday", "tabby", "citrus", "lifebuoy", "lantern", "crabs"} {
+		tap(platform.KeyC)
+		if h.camera != viewpoints[name] {
+			t.Fatal("could not inspect", name)
+		}
+		eye, _ := h.cameraPose()
+		if (eye[1] < 1.3) != (name == "tabby" || name == "lantern") {
+			t.Fatal("wrong inspection height", name, eye)
+		}
+	}
+	tap(platform.KeyC)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z || h.lit != 1 {
+		t.Fatal("cargo view lost walking position or progress")
+	}
+	tap(platform.KeyB)
+	for _, name := range []string{"marujo", "breakfast", "esplanada", "torra"} {
+		tap(platform.KeyF)
+		eye, _ := h.cameraPose()
+		if h.camera != viewpoints[name] || h.followWake || h.cinematic || (name != "torra" && eye[1] > 1.2) {
+			t.Fatal("wrong cafe view", name, eye)
+		}
+	}
+	tap(platform.KeyF)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z || h.lit != 1 {
+		t.Fatal("cafe view lost walking position or progress")
+	}
+	tap(platform.KeyB)
+	for _, name := range []string{"livraria", "caravela", "atlas", "globo"} {
+		tap(platform.KeyO)
+		eye, _ := h.cameraPose()
+		if h.camera != viewpoints[name] || h.followWake || h.cinematic || h.auto.pose != nil || eye[1] < 1 || eye[1] > 1.5 {
+			t.Fatal("wrong bookshop view", name, eye)
+		}
+	}
+	tap(platform.KeyO)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z || h.lit != 1 {
+		t.Fatal("bookshop view lost walking position or progress")
+	}
+	tap(platform.KeyB)
+	for _, name := range []string{"armazem", "mergulho", "peixaria", "pargos", "sapateiras", "balanca", "pescado"} {
+		tap(platform.KeyX)
+		if h.camera != viewpoints[name] || h.followWake || h.cinematic || h.auto.pose != nil {
+			t.Fatal("wrong marine view", name)
+		}
+	}
+	tap(platform.KeyX)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z || h.lit != 1 {
+		t.Fatal("marine views did not return to the walk")
+	}
+	tap(platform.KeyB)
+	for _, name := range []string{"orquideas", "orquidario", "pintada", "falena", "cattleya"} {
+		tap(platform.KeyQ)
+		if h.camera != viewpoints[name] || h.followWake || h.cinematic || h.auto.pose != nil {
+			t.Fatal("wrong orchid view", name)
+		}
+	}
+	tap(platform.KeyQ)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z || h.lit != 1 {
+		t.Fatal("orchid tour lost player progress")
+	}
+	tap(platform.KeyB)
+	for _, name := range []string{"flowers", "buques", "girassois", "cesto", "hortensia", "regador"} {
+		tap(platform.KeyE)
+		eye, _ := h.cameraPose()
+		if h.camera != viewpoints[name] || h.followWake || h.cinematic || (name != "torra" && eye[1] > 1.2) {
+			t.Fatal("wrong florist view", name, eye)
+		}
+	}
+	tap(platform.KeyE)
+	if h.camera != (viewpoint{}) || h.x != x || h.z != z || h.lit != 1 {
+		t.Fatal("florist view lost walking position or progress")
+	}
+	tap(platform.KeyN)
+	if h.auto.pose == nil || h.auto.ticks != routes["postcard"].ticks {
+		t.Fatal("missing scooter walk")
+	}
+	for _, name := range []string{"scooter", "helmet", "valise"} {
+		tap(platform.KeyM)
+		if h.camera != viewpoints[name] || h.auto.pose != nil || h.followWake || h.cinematic {
+			t.Fatal("wrong scooter view", name)
+		}
+	}
+	tap(platform.KeyM)
+	if h.camera != (viewpoint{}) || h.lit != 1 {
+		t.Fatal("could not leave scooter view")
 	}
 }
 
@@ -291,7 +435,7 @@ func TestShopfrontLighting(t *testing.T) {
 }
 
 func TestSunShafts(t *testing.T) {
-	measure := func(hour float64, disabled, shadows bool, fogScale float32) gfx.VolumetricFog {
+	measure := func(hour float64, disabled, shadows bool, fogScale float32) weather.VolumetricFog {
 		s := harbor{clock: dayClock{active: true, hour: hour}, noGodRays: disabled}
 		var p gfx.FramePacket
 		environment.Illuminate(&p, hour, 0)
@@ -309,12 +453,52 @@ func TestSunShafts(t *testing.T) {
 	if sunset.SunShafts[0] <= measure(12, false, true, 1).SunShafts[0] || sunset.SunShaftDistance <= 0 || sunset.SunShaftDistance > 56 {
 		t.Fatal(sunset)
 	}
-	for _, f := range []gfx.VolumetricFog{
+	for _, f := range []weather.VolumetricFog{
 		measure(0, false, true, 1), measure(6, false, true, 1), measure(18, false, true, 1), measure(22, false, true, 1),
 		measure(17, true, true, 1), measure(17, false, false, 1), measure(17, false, true, 0),
 	} {
 		if f.SunShafts != (vec{}) {
 			t.Fatal("unexpected shaft at night or with effect disabled", f)
 		}
+	}
+}
+
+func TestFinishLightingPreservesLiveSources(t *testing.T) {
+	var p gfx.FramePacket
+	prefix := gfx.Light{Range: 4}
+	faint := gfx.Light{Intensity: 1e-6, Range: 8}
+	lit := gfx.Light{Intensity: 3, Range: 2, Shadows: true}
+	p.Lights = []gfx.Light{prefix, {}, faint, {}, lit, {}}
+	p.Environment.Wind.Seconds = 8
+	finishLighting(&p, 1)
+	if len(p.Lights) != 3 || p.Lights[0] != prefix || p.Lights[1] != faint || p.Lights[2] != lit || p.Environment.Wind.Seconds != 0 {
+		t.Fatalf("unexpected lights or changing calm clock %v", p.Lights)
+	}
+	for _, w := range []weather.Wind{
+		{Seconds: 4, Velocity: mgl32.Vec2{1, 1}},
+		{Seconds: 5},
+	} {
+		if w.Seconds == 5 {
+			w.Tunnels[0] = weather.WindTunnel{Speed: 1, Radius: 5, End: mgl32.Vec2{0, 3}}
+		}
+		p.Environment.Wind = w
+		finishLighting(&p, 0)
+		if p.Environment.Wind != w {
+			t.Fatal("active wind clock was lost")
+		}
+	}
+}
+
+func TestQuayProbeSampling(t *testing.T) {
+	cfg := sceneOptions{enhanced: true}.graphics("taa", 8, true)
+	gi := cfg.DynamicGI
+	if !gi.Enabled || gi.ProxyBatchFrames != 4 || gi.ProbeBudget != 16 || gi.BurstProbeBudget != 32 || gi.Rays != 24 || gi.Bounces != 2 || gi.Sweeps != 8 || !gi.Quadratic || !gi.AdaptiveRays {
+		t.Fatalf("unexpected quay GI quality %+v", gi)
+	}
+	if cfg.ResolutionScale != 1 || cfg.ShadowSize != 1280 || cfg.Cascades != 4 || !cfg.TransparentShadows {
+		t.Fatal("native scene or shadow quality changed")
+	}
+	if ref := (sceneOptions{enhanced: true, reference: true}).graphics("taa", 8, true); ref.DynamicGI.ProxyBatchFrames != 0 {
+		t.Fatal("reference renderer should update every frame")
 	}
 }

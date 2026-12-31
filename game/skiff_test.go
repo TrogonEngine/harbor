@@ -7,6 +7,7 @@ import (
 	"github.com/go-gl/mathgl/mgl32"
 	harborstage "github.com/trogonengine/harbor/stage"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/weather"
 	"github.com/trogonengine/trogon/render/environment"
 )
 
@@ -68,7 +69,7 @@ func TestSkiffMooring(t *testing.T) {
 		p.Lights = append(p.Lights, h.lights...)
 		p.AddPalette(3)
 		sec := float32(i) / 12
-		at := skiffAt(gfx.Wind{Seconds: sec})
+		at := skiffAt(weather.Wind{Seconds: sec})
 		b.float(&p, base, lights, at, func(x, z float32) (float32, bool) {
 			return seaLevel + .054*float32(math.Sin(float64(.62*x+.53*z+sec))), true
 		})
@@ -121,7 +122,7 @@ func TestSkiffMooring(t *testing.T) {
 
 func TestSkiffContact(t *testing.T) {
 	for i := range 12 {
-		b := skiffAt(gfx.Wind{Seconds: float32(i)})
+		b := skiffAt(weather.Wind{Seconds: float32(i)})
 		rot := mgl32.Rotate3DY(b.yaw)
 		for j := -10; j <= 10; j++ {
 			for _, side := range []float32{-1, 1} {

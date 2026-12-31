@@ -20,16 +20,20 @@ const (
 	terraceEnd     = float32(22.73)
 )
 
+var squarePalms = [...]vec{{-5.11, 6.22, 20.51}, {5.26, 7.4, 19.52}, {6.45, 5.57, 21.8}, {-11.86, 7.84, 22.6}, {10.8, 6.3, 25.9}}
+
 func (s *harbor) inland() {
 	s.box(s.slate, timber, vec{0, -.94, 25.68}, vec{24, .928, 15})
+	s.squareBase = len(s.objects)
 	s.stairway()
+	s.stairLights()
+	s.add(s.capstone, s.dressed, white, vec{0, 0, stairZ}, white, mgl32.Ident4())
 	s.box(s.slate, timber, vec{0, terraceY/2 - .01, landingZ + 7}, vec{14, terraceY/2 + .01, 7})
+	s.landingDeck = len(s.objects)
 	s.chapel(vec{.66, terraceY, 24.3})
 	for _, k := range []float32{-1, 1} {
 		s.box(s.wall, cream, vec{k * 8.54, .715, stairZ + 1.62}, vec{5.42, .735, 1.62})
-		s.box(s.slate, cream, vec{k * 8.54, 1.446, stairZ + .13}, vec{5.423, .093, .242})
-		s.box(s.wall, cream, vec{k * 3.377, 1.03, stairZ + .18}, vec{.264, 1.04, .29})
-		s.box(s.slate, cream, vec{k * 3.377, 2.082, stairZ + .18}, vec{.315, .077, .332})
+		s.add(s.pierBody, s.wall, cream, vec{k * 3.377, 0, stairZ + .18}, white, mgl32.Ident4())
 		base := vec{k * 3.377, 2.16, stairZ + .18}
 		s.rod(base, base.Add(vec{0, .65, 0}), .041, s.bronze, iron)
 		s.rod(base, base.Add(vec{0, .12, 0}), .094, s.bronze, timber)
@@ -43,13 +47,22 @@ func (s *harbor) inland() {
 			s.shrub(vec{k * (3.95 + .636*float32(j)), 1.418, 18.4}, 1.19+.16*float32(j%3), plant, k*float32(j))
 		}
 	}
-	s.pot(vec{2.267, terraceY, 23.511}, 1.17, .23, 5)
-	s.pot(vec{-.933, terraceY, 23.634}, 1.14, -1.086, 3)
-	s.pot(vec{-5.159, 0, 13.618}, 1.39, 2.1, 1)
+	if s.garden.earth.mesh != 0 {
+		s.pot(vec{2.267, terraceY, 23.511}, 1.17, facingSquare+.28, 5)
+		s.pot(vec{-.933, terraceY, 23.634}, 1.14, facingSquare-.48, 3)
+		s.pot(vec{-4.30, 0, 16.93}, .91, facingSquare+.02, 1)
+		s.pot(vec{4.31, 0, 16.92}, .81, facingSquare+.42, 3)
+	} else {
+		s.pot(vec{2.267, terraceY, 23.511}, 1.17, .23, 5)
+		s.pot(vec{-.933, terraceY, 23.634}, 1.14, -1.086, 3)
+	}
+	if tree := &s.lemon; tree.mesh != 0 {
+		s.objects = append(s.objects, gfx.Instance{Mesh: tree.mesh, Material: tree.material, Color: tree.tint.Vec4(1), Transform: tree.transform})
+	}
 	s.pot(vec{5.828, 0, 14.823}, 1.28, 1.7, 3)
 	s.pot(vec{5.396, 0, 14.26}, .827, .645, 0)
 	// These palms are rooted on the upper terrace, away from the lit beds.
-	for i, p := range []vec{{-5.11, 6.22, 20.51}, {5.26, 7.4, 19.52}, {6.45, 5.57, 21.8}, {-11.86, 7.84, 22.6}, {10.8, 6.3, 25.9}} {
+	for i, p := range squarePalms {
 		base := vec{p[0], terraceY - .06, p[2]}
 		r := mgl32.HomogRotate3DY(float32(i) * 2.4)
 		s.add(s.trunk, s.bark, timber, base, vec{.85, p[1] / 7, .85}, r)
@@ -61,8 +74,12 @@ func (s *harbor) inland() {
 		{14.42, 3.61, 22}, {-14.3, 5.64, 18.91}, {-19.92, 3.43, 23.7}, {18.94, 5.8, 15.3},
 		{-14.91, 3.4, 33.7}, {-9.13, 5.41, 35.9}, {-3.5, 3.45, 37.3}, {2.31, 5.55, 38.44}, {7.76, 3.86, 35.55}, {13.47, 5.33, 34.4},
 		{-20.4, 3.46, 38.4}, {-13.4, 3.74, 44.4}, {7.12, 4.34, 44.1}, {16.16, 3.51, 42.6}} {
+		if i == 4 {
+			s.distantStart = len(s.objects)
+		}
 		s.hillsideHouse(h[0], h[2], h[1], i)
 	}
+	s.distantEnd = len(s.objects)
 }
 
 func (s *harbor) plazaLantern(p vec, scale, intensity float32) {
@@ -91,7 +108,21 @@ func (s *harbor) hillsideHouse(x, z, height float32, i int) {
 	s.box(s.wall, wash, at(0, height/2, 2.4), vec{w, height / 2, 2.4})
 	s.box(s.slate, timber, at(0, .196, 0), vec{w + .016, .196, .075})
 	s.box(s.wall, cream, at(0, height-.114, 0), vec{w + .052, .076, .156})
-	s.tiledRoof(at(0, height, 2.4), w, 2.4, wash)
+	s.tiledRoof(at(0, height, 2.4), w, 2.4, wash, i < 4)
+	if i < 6 {
+		s.cottageReturn(at, i, w, height, accent)
+	}
+	if i < 4 {
+		e := elevation{at(0, 0, 0), mgl32.HomogRotate3DY(math.Pi)}
+		s.cornice(e, w, height, true)
+		if height > 5 {
+			s.add(s.town.course, s.dressed, white, e.at(0, height-2.428, .02), vec{w, 1, 1}, e.face)
+		}
+		if i == 2 {
+			s.add(s.town.ribbon, s.town.glaze, white, e.at(0, height-.493, .012), vec{w - .164, .19, 1}, e.face)
+			s.add(s.town.course, s.dressed, white, e.at(0, height-.703, .015), vec{w, 1, 1}, e.face)
+		}
+	}
 	if i < 2 {
 		// The near cottages present their long sides to the square.
 		k := float32(1 - 2*i)
@@ -100,13 +131,13 @@ func (s *harbor) hillsideHouse(x, z, height float32, i int) {
 		s.box(s.wall, cream, at(k*w, height-.175, 2.4), vec{.109, .084, 2.45})
 		s.rod(at(k*(w+.107), .09, .16), at(k*(w+.107), height-.104, .16), .059, s.bronze, iron)
 		for _, d := range []float32{1.23, 3.44} {
-			s.shutterWindow(at(k*w, 1.54, d), side, accent)
+			s.casement(elevation{at(k*w, 1.54, d), side}, accent, d > 2, true)
 			if height > 5 {
-				s.shutterWindow(at(k*w, height-1.49, d), side, accent)
+				s.casement(elevation{at(k*w, height-1.49, d), side}, accent, d < 2, false)
 			}
 		}
 		if i == 0 {
-			s.balcony(func(depth, y, u float32) vec { return at(w+depth, y, u+2.4) }, 2.86, accent, side)
+			s.balcony(func(depth, y, u float32) vec { return at(w+depth, y, u+2.4) }, 2.86, accent, side, plainRails)
 		}
 	}
 	if i%3 == 0 {
@@ -126,14 +157,21 @@ func (s *harbor) hillsideHouse(x, z, height float32, i int) {
 		}
 		// Houses above the retaining wall are entered from the uphill side.
 		if j == i%2 && y <= terraceY {
+			if i < 4 {
+				s.sideEntrance(elevation{at(dx, 0, 0), face})
+				continue
+			}
 			s.box(s.wall, cream, at(dx, 1.214, -.044), vec{.651, 1.214, .082})
 			s.box(s.patina, accent, at(dx, 1.126, -.129), vec{.526, 1.126, .04})
-			if i < 4 {
-				s.add(s.front.leaf, s.wood, timber, at(dx, 0, -.334), white, face)
-				s.add(s.front.trim, s.paint, accent, at(dx, 0, -.334), white, face)
-				s.box(s.frost, vec{.5, 1, 1}, at(dx, 1.601, -.174), vec{.317, .387, .007})
-			}
 			s.box(s.slate, cream, at(dx, .073, -.236), vec{.719, .073, .248})
+			continue
+		}
+		if i < 4 {
+			open := (i+j)%2 == 0 || i == 2
+			s.casement(elevation{at(dx, dy, 0), face}, accent, open, true)
+			if open && (up || i == 2) {
+				s.flowerGuard(elevation{at(dx, dy-.79, 0), face}, true)
+			}
 			continue
 		}
 		s.box(s.wall, cream, at(dx, dy, -.049), vec{.527, .814, .083})

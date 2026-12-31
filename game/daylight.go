@@ -7,6 +7,7 @@ import (
 	"github.com/trogonengine/trogon/core"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
 	"github.com/trogonengine/trogon/core/contracts/platform"
+	"github.com/trogonengine/trogon/render/dynamicgi/windfield"
 	"github.com/trogonengine/trogon/render/environment"
 )
 
@@ -60,14 +61,14 @@ func (c *dayClock) input(in *core.InputSnapshot) {
 
 func (c dayClock) title() string {
 	if !c.active {
-		return "Harbor   /   WASD walk   ← → turn   ↑ ↓ look   /   T timelapse   /   V view   /   K skiff   /   L rays   /   H terrace walk   /   J bakery walk   /   Café → Fruit → Flowers   /   R restart"
+		return "Harbor   /   WASD walk   ← → turn   ↑ ↓ look   /   T timelapse   /   V view   /   C quay   /   K skiff   /   Y bird   /   U market   /   Z pottery   /   1 gelato   /   2 trees   /   3 chapel   /   4 pots   /   5 plaza   /   6 houses   /   7 bakery walk   /   8 clock   /   9 gallery walk   /   0 island   /   L rays   /   H terrace walk   /   J bakery walk   /   Café → Fruit → Flowers   /   R restart"
 	}
 	state := "pause"
 	if c.paused {
 		state = "resume"
 	}
 	m := int(c.hour*60) % 1440
-	return fmt.Sprintf("Harbor   /   %02d:%02d   /   P %s   /   , . change hour   /   T sunset   /   V view   /   K skiff   /   L rays   /   H terrace walk   /   J bakery walk   /   Space weather", m/60, m%60, state)
+	return fmt.Sprintf("Harbor   /   %02d:%02d   /   P %s   /   , . change hour   /   T sunset   /   V view   /   C quay   /   K skiff   /   Y bird   /   U market   /   Z pottery   /   1 gelato   /   2 trees   /   3 chapel   /   4 pots   /   5 plaza   /   8 clock   /   9 gallery walk   /   0 island   /   L rays   /   H terrace walk   /   J bakery walk   /   Space weather", m/60, m%60, state)
 }
 
 func blend(a, b vec, t float32) vec { return a.Add(b.Sub(a).Mul(t)) }
@@ -116,7 +117,7 @@ func dimmer(glow vec, red float32) *gfx.SurfaceGraph {
 }
 
 func (s *harbor) streetFixture(mat gfx.MaterialID) bool {
-	return mat != 0 && (mat == s.lamp || mat == s.jade || mat == s.opal || mat == s.frost)
+	return mat != 0 && (mat == s.lamp || mat == s.jade || mat == s.opal || mat == s.frost || mat == s.sanctuary.glass || mat == s.kegLamp.material)
 }
 
 func (s *harbor) switchLights(p *gfx.FramePacket, first, lights int, d environment.Daylight) {
@@ -136,6 +137,31 @@ func (s *harbor) switchLights(p *gfx.FramePacket, first, lights int, d environme
 		if l.Type == gfx.LightRect || l.Type == gfx.LightSpot && l.Direction[1] < 0 && l.Direction[0] == 0 && l.Position[1] < 2.5 {
 			gain = .38 + .62*d.Lamps
 		}
+		if i+1 == s.sanctuary.archLight {
+			gain = d.Sun
+		}
+		// Hold back the display strip as the street lamps come on.
+		// The narrow case has pale glaze and also receives the outer light.
+		if i+1 == s.ceramics.lamp {
+			gain = .38 - .103*d.Lamps
+		}
 		l.Intensity *= gain
+	}
+}
+
+// Keep the scene's authoring indices intact. Dark lamps would otherwise
+// participate in every indirect ray hit, even in full daylight. In a
+// complete lull the vertex shader also ignores the wind clock. Keep the
+// simulation clock for waves, the voyage and cloth independent of it.
+func finishLighting(p *gfx.FramePacket, first int) {
+	active := p.Lights[:first]
+	for _, light := range p.Lights[first:] {
+		if light.Intensity != 0 {
+			active = append(active, light)
+		}
+	}
+	p.Lights = active
+	if !windfield.Active(p.Environment.Wind) {
+		p.Environment.Wind.Seconds = 0
 	}
 }

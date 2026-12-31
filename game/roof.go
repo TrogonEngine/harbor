@@ -39,7 +39,7 @@ func ridgeTiles() *gfx.MeshData {
 
 // The origin sits at the middle of the wall plate. The gables and
 // ridge scale with the building, the tile thickness stays constant.
-func (s *harbor) tiledRoof(origin vec, halfWidth, halfDepth float32, wall vec) {
+func (s *harbor) tiledRoof(origin vec, halfWidth, halfDepth float32, wall vec, closeUp bool) {
 	const thickness = float32(.055)
 	run := halfWidth + .4
 	slope := float32(math.Sqrt(1 + roofPitch*roofPitch))
@@ -51,19 +51,52 @@ func (s *harbor) tiledRoof(origin vec, halfWidth, halfDepth float32, wall vec) {
 		rotation := mgl32.HomogRotate3DZ(-k * angle)
 		center := origin.Add(vec{k * run / 2, (halfWidth-run/2)*roofPitch + thickness*slope, 0})
 		s.add(s.cube, s.roof, white, center, vec{run*slope/2 + .022, thickness, halfDepth + .04}, rotation)
+		if !closeUp {
+			// On the background ridge only the continuous tile bed is visible.
+			continue
+		}
+		tip := center.Add(rotation.Mat3().Mul3x1(vec{k * (run*slope/2 + .022), thickness, 0}))
+		if k < 0 {
+			rotation = rotation.Mul4(mgl32.HomogRotate3DY(math.Pi))
+		}
+		s.add(s.eave, s.clay, white, tip, vec{1, 1, (halfDepth + .04) / 2.5}, rotation)
 	}
 }
 
-func (s *harbor) shopRoof(at facade, h float32, wall, accent vec, i int) {
-	s.tiledRoof(at(-2, h, 0), 2, 2.5, wall)
-	// A framed attic vent on each exposed end of the block.
-	if i == 0 || i == 4 {
-		z, rot := float32(1), mgl32.Ident4()
-		if i == 4 {
-			z, rot = -1, mgl32.HomogRotate3DY(math.Pi)
+// One strip of tapered clay tile ends for a complete eave. Each end has a
+// rounded lip and a dark underside visible from the street. Scale only the
+// length along the eave so that the thickness is constant on every roof.
+func eaveTiles() *gfx.MeshData {
+	m := &gfx.MeshData{Label: "barrel tile eaves", Format: gfx.MeshPosNormalUVTangentUV1Color}
+	const count, segments = 26, 6
+	// Each face is a ruled surface. Two rings suffice along the length.
+	// Halve the arc samples once the lost sagitta is less than a pixel.
+	lod := gfx.MeshLOD{Error: .091 * (1 - float32(math.Cos(math.Pi/segments)))}
+	for i := range count {
+		center := (float32(i)+.5)*5/count - 2.5
+		c := vec{1, .89, .77}.Mul(.78 + .047*float32((i*13)%9))
+		for j := range 3 {
+			first := uint32(len(m.Vertices) / m.Format.Floats())
+			coloredPatch(m, segments, 1, func(u, v float32) (vec, vec) {
+				a := math.Pi * (float64(u) - .5)
+				s, t := math.Sincos(a)
+				// In local coordinates the upper roof plane is y = 0.
+				x, r, color := -.29+.39*v, .076+.015*v, c
+				switch j {
+				case 1:
+					x, r, color = .10, .091-.017*v, c.Mul(1.17-.25*v)
+				case 2:
+					x, r, color = .10-.39*v, .074-.015*v, c.Mul(.46)
+				}
+				return vec{x, -.009 + r*float32(t), center + r*float32(s)}, color
+			})
+
+			for a := first; a < first+segments; a += 2 {
+				b := a + segments + 1
+				lod.Indices = append(lod.Indices, a, a+2, b+2, a, b+2, b)
+			}
 		}
-		s.box(s.wall, cream, at(-2, h+.34, z*2.502), vec{.364, .219, .042})
-		s.box(s.slate, timber, at(-2, h+.34, z*2.546), vec{.301, .161, .012})
-		s.add(s.shutter, s.patina, accent, at(-2, h+.34, z*2.56), vec{1.61, .181, .6}, rot)
 	}
+	m.LODs = []gfx.MeshLOD{lod}
+	return m
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/weather"
 	"github.com/trogonengine/trogon/physics/cloth"
 	"github.com/trogonengine/trogon/render/dynamicgi/windfield"
 )
@@ -109,7 +110,7 @@ func (c *sailCloth) normals() {
 	}
 }
 
-func (c *sailCloth) advance(cut sailCut, pose mgl32.Mat4, w gfx.Wind) {
+func (c *sailCloth) advance(cut sailCut, pose mgl32.Mat4, w weather.Wind) {
 	tick := int64(math.Round(float64(w.Seconds) * clothHz))
 	steps := int(tick - c.tick)
 	// Bound catch-up after a long suspension or a seek. Settle a new
@@ -133,7 +134,7 @@ func (c *sailCloth) advance(cut sailCut, pose mgl32.Mat4, w gfx.Wind) {
 	c.tick, c.lastPose = tick, pose
 }
 
-func (c *sailCloth) step(pose mgl32.Mat4, alpha float32, w gfx.Wind) {
+func (c *sailCloth) step(pose mgl32.Mat4, alpha float32, w weather.Wind) {
 	const dt = float32(1.0 / clothHz)
 	field := windfield.Pack(w)
 	c.normals()

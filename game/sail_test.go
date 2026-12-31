@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/weather"
 )
 
 func TestCanvasInfluences(t *testing.T) {
@@ -56,7 +57,7 @@ func TestSailRigging(t *testing.T) {
 	for _, cut := range []sailCut{mainCut, jibCut} {
 		var c sailCloth
 		var frame gfx.FramePacket
-		w := gfx.Wind{Velocity: mgl32.Vec2{0, 7}, Gust: .48}
+		w := weather.Wind{Velocity: mgl32.Vec2{0, 7}, Gust: .48}
 		var maxStretch, maxSpeed float32
 		for step := 0; step <= 300; step++ {
 			// Wind starts on one side, then the boat changes tack.
@@ -99,7 +100,7 @@ func TestSailRigging(t *testing.T) {
 }
 
 func TestClothRepeatAndSeek(t *testing.T) {
-	w := gfx.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
+	w := weather.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
 	pose := mgl32.Ident4()
 	var a, b sailCloth
 	a.advance(mainCut, pose, w)
@@ -134,7 +135,7 @@ func BenchmarkSail(b *testing.B) {
 	var c sailCloth
 	var p gfx.FramePacket
 	o := gfx.Instance{Transform: mgl32.Ident4()}
-	w := gfx.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
+	w := weather.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
 	c.advance(mainCut, o.Transform, w)
 	c.bind(&p, &o)
 	for b.Loop() {

@@ -101,6 +101,26 @@ type titleRecorder struct {
 	calls int
 }
 
+func TestPresentBudget(t *testing.T) {
+	var h harbor
+	now := time.Unix(100, 0)
+	h.observePresent(window.Stats{LastPresent: now})
+	for i := range 21 {
+		d := time.Second / 60
+		if i > 0 {
+			d++
+		}
+		h.observePresent(window.Stats{LastAcquire: now.Add(time.Millisecond), LastDraw: now.Add(5 * time.Millisecond), LastPresent: now.Add(d)})
+		now = now.Add(d)
+	}
+	var b bytes.Buffer
+	h.surface.presentReport(&b)
+	if !strings.Contains(b.String(), "Over 60 Hz budget #2 16.667 ms") || strings.Count(b.String(), "Over 60 Hz budget") != 16 ||
+		!strings.Contains(b.String(), "Slow intervals measured 20, mean") || !strings.Contains(b.String(), "0 over 25 ms") {
+		t.Fatal(b.String())
+	}
+}
+
 func (w *titleRecorder) SetTitle(string) { w.calls++ }
 
 func TestClockTitleNotifications(t *testing.T) {

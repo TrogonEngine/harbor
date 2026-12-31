@@ -23,6 +23,7 @@ type measurements struct {
 	DroppedMips, OverBudget                           uint64
 	ShoreCells                                        int
 	GI                                                render.GIWork
+	ScheduledProbes, ProbeBatches                     int // after warmup, excluding reuse frames
 	P50MS, P95MS, P99MS, MaxMS                        float64
 }
 

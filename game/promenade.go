@@ -10,13 +10,14 @@ import (
 // Metres from the street centreline. The outer passage fits between
 // the round beds and the furniture immediately outside the shops.
 const (
-	startZ    = 10.95
-	walkHalf  = 4.33
-	setback   = 2.35
-	curbX     = 2.7
-	palmX     = 3.39
-	bedRadius = .535
-	clearance = bedRadius + .226
+	startZ     = 10.95
+	walkHalf   = 4.33
+	setback    = 2.35
+	curbX      = 2.7
+	palmX      = 3.39
+	bedRadius  = .535
+	walkRadius = .226
+	clearance  = bedRadius + walkRadius
 )
 
 var palmRows = [...]float32{6.1, .16, -5.22, -10.47, -15.94}
@@ -40,6 +41,30 @@ func (s *harbor) move(dx, dz float32) {
 	} else if mgl32.Abs(x) > stairClearance {
 		z = min(z, approachZ)
 	}
+	// The clearance around a load can overlap a palm bed or a second
+	// load. Resolve adjoining contacts together when walking the quay.
+	if z < cargoStart && len(s.cargo) != 0 {
+		for range 8 {
+			x, z = s.slidePalms(x, z)
+			nx, nz := s.slideCargo(x, z)
+			if mgl32.Abs(nx-x)+mgl32.Abs(nz-z) < 1e-5 {
+				break
+			}
+			x, z = nx, nz
+		}
+	} else {
+		x, z = s.slidePalms(x, z)
+	}
+	if s.scooter.body.mesh != 0 && mgl32.Abs(z-scooterZ) < 1.3 {
+		x, z = s.scooter.body.slide(x, z)
+	}
+	if s.gelato.body.mesh != 0 && mgl32.Abs(z-cartZ) < 1.37 {
+		x, z = s.gelato.body.slide(x, z)
+	}
+	s.x, s.z = s.slideBike(x, z)
+}
+
+func (s *harbor) slidePalms(x, z float32) (float32, float32) {
 	if s.stage != nil || mgl32.Abs(x) > palmX-clearance {
 		for i := range 2 * len(palmRows) {
 			p := s.palmBase(i)
@@ -58,7 +83,7 @@ func (s *harbor) move(dx, dz float32) {
 			x, z = cx+v[0], cz+v[1]
 		}
 	}
-	s.x, s.z = s.slideBike(x, z)
+	return x, z
 }
 
 // Model the ridges left by shed fronds on a seven-metre trunk. Only

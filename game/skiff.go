@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/weather"
 	"github.com/trogonengine/trogon/physics/marine"
 	"github.com/trogonengine/trogon/render/surfaces"
 )
@@ -233,6 +234,7 @@ const (
 )
 
 type skiffState struct {
+	bird, bag         cargoPiece
 	parts             [skiffParts]gfx.MeshID
 	painter           gfx.MeshID
 	first, end, light int
@@ -261,10 +263,14 @@ func painterAnchor(i int) vec {
 	return vec{-postSpacing * float32(i+1), .531, postZ - .138}
 }
 
-func (s *harbor) moorSkiff() {
+func (s *harbor) skiffFits() bool {
 	// Reserve the existing sailboat's full swinging room when the
 	// author has brought its mooring closer to the landing.
-	if s.stage != nil && s.stage.Mooring[2] > -25 && mgl32.Abs(s.stage.Mooring[0]-skiffX) < 6.4 {
+	return s.stage == nil || s.stage.Mooring[2] <= -25 || mgl32.Abs(s.stage.Mooring[0]-skiffX) >= 6.4
+}
+
+func (s *harbor) moorSkiff() {
+	if !s.skiffFits() {
 		return
 	}
 	b := &s.skiff
@@ -273,6 +279,12 @@ func (s *harbor) moorSkiff() {
 	id := mgl32.Ident4()
 	for i, mat := range [skiffParts]gfx.MaterialID{s.enamel, s.brightwork, s.bronze, s.weave, s.canvas} {
 		s.add(b.parts[i], mat, white, center, white, id)
+	}
+	// Keep the lamp last. All fittings share the hull pose and its motion history.
+	for _, load := range []*cargoPiece{&b.bird, &b.bag} {
+		if load.mesh != 0 {
+			s.add(load.mesh, load.material, load.tint, center, white, load.transform)
+		}
 	}
 	pos := center.Add(skiffLamp)
 	s.add(s.hood, s.bronze, timber, pos, white.Mul(.72), id)
@@ -293,22 +305,25 @@ func (s *harbor) moorSkiff() {
 }
 
 type skiffPose struct {
-	center      vec
-	yaw, sn, cs float32
+	center               vec
+	yaw, sn, cs, seconds float32
 }
 
 // The fore and aft painters restrict surge and yaw. Swing largely
 // perpendicular to their lead, keeping the hull clear of the seawall.
-func skiffAt(w gfx.Wind) skiffPose {
+func skiffAt(w weather.Wind) skiffPose {
 	t := float64(w.Seconds)
 	sway := float32(math.Sin(t*.79) + .14*math.Sin(t*1.68))
 	yaw := skiffYaw + .009*sway
 	sn, cs := math.Sincos(float64(yaw))
-	return skiffPose{vec{skiffX + .087*sway, seaLevel, skiffZ + .047*sway}, yaw, float32(sn), float32(cs)}
+	return skiffPose{vec{skiffX + .087*sway, seaLevel, skiffZ + .047*sway}, yaw, float32(sn), float32(cs), w.Seconds}
 }
 
 func (b skiffPose) waterline(x, z float32) float32 {
 	dx, dz := x-b.center[0], z-b.center[2]
+	if mgl32.Abs(dx) > 6 || mgl32.Abs(dz) > 6 {
+		return float32(math.Inf(1))
+	}
 	if mgl32.Abs(dx) > 5 || mgl32.Abs(dz) > 5 {
 		return 3
 	}
@@ -348,6 +363,9 @@ func (b *skiffState) float(p *gfx.FramePacket, base, lights int, at skiffPose, h
 	pose := frame.Mul4(mgl32.Translate3D(-skiffX, -seaLevel, -skiffZ))
 	for i := base + b.first; i < base+b.end; i++ {
 		p.Instances[i].Transform = pose.Mul4(p.Instances[i].Transform)
+	}
+	if b.bird.mesh != 0 {
+		flyBird(p, &p.Instances[base+b.first+skiffParts], at.seconds)
 	}
 	p.Lights[lights+b.light].Position = p.Instances[base+b.end-1].Transform.Col(3).Vec3()
 	for i, eye := range skiffEyes {

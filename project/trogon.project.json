@@ -15,10 +15,13 @@
     },
     "harbor.coast": {
       "buildings": true,
-      "ripples": true
+      "ripples": true,
+      "reflection": 1536
     },
     "harbor.shot": {
-      "camera": false
+      "camera": false,
+      "gi": true,
+      "adaptive": true
     }
   }
 }

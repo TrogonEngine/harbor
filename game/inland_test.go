@@ -54,7 +54,7 @@ func TestTreadHeights(t *testing.T) {
 }
 
 func TestBelfryAndLanterns(t *testing.T) {
-	h := harbor{opal: 1, frost: 2, bell: 3, crown: 4, trunk: 5, clock: dayClock{active: true, paused: true}}
+	h := harbor{opal: 1, frost: 2, bell: 3, crown: 4, trunk: 5, sleeve: 6, clock: dayClock{active: true, paused: true}}
 	h.populate()
 	for _, hour := range []float64{0, 12} {
 		h.clock.hour = hour
@@ -62,7 +62,7 @@ func TestBelfryAndLanterns(t *testing.T) {
 		if err := h.frame(&p, 640, 360, gfx.TargetOffscreen); err != nil {
 			t.Fatal(err)
 		}
-		lanterns, bells, windows := 0, 0, 0
+		lanterns, bells, windows, posts := 0, 0, 0, 0
 		for _, o := range p.Instances {
 			if o.Transform[14] < stairZ {
 				continue
@@ -71,7 +71,11 @@ func TestBelfryAndLanterns(t *testing.T) {
 				bells++
 			}
 			if o.Material == h.opal {
-				lanterns++
+				if o.Mesh == h.sleeve {
+					posts++
+				} else {
+					lanterns++
+				}
 				lit := false
 				for _, l := range p.Lights {
 					if l.Position == o.Transform.Col(3).Vec3() && l.Intensity > 0 {
@@ -90,8 +94,8 @@ func TestBelfryAndLanterns(t *testing.T) {
 				t.Fatal("fixture disagrees with sky", hour)
 			}
 		}
-		if lanterns != 4 || bells != 1 || windows < 3 {
-			t.Fatal("missing square geometry", lanterns, bells, windows)
+		if lanterns != 4 || posts != 6 || bells != 1 || windows < 3 {
+			t.Fatal("missing square geometry", lanterns, bells, windows, posts)
 		}
 	}
 }

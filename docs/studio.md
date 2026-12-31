@@ -26,7 +26,7 @@ To check wet paving, choose rainy weather and look down the street toward the ba
 
 Use **All platforms** for shared values. Select Linux, Windows or macOS to override quality, adaptive resolution, indirect lighting, shore detail, ripples and reflections. The launcher's `-target` selects the settings for both preview and export. The default is the host OS and architecture. Preview still uses the host's renderer. The video memory budget comes from **Rendering**.
 
-In the standalone player, `-adaptive` requires a frame cap and GPU timing. Capture, reference rendering and indirect lighting use fixed resolution. GPU ripples and indirect light require Vulkan.
+In the standalone player, `-adaptive` requires a frame cap and GPU timing. The player includes indirect light in the GPU time budget. Capture and reference rendering use fixed resolution. The project enables indirect light, adaptive resolution and 1536-pixel planar reflections by default. The low quality preset skips the extra surface effects and caps reflections at 512 pixels. Disable indirect light separately for a lower GPU budget. GPU ripples and indirect light require Vulkan.
 
 ## Gameplay
 

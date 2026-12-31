@@ -10,7 +10,7 @@ import (
 )
 
 func TestSignHardware(t *testing.T) {
-	for _, m := range []*gfx.MeshData{boardFrame(), boardBracket(), boardFittings(), boardShade()} {
+	for _, m := range []*gfx.MeshData{boardFrame(), boardBracket(), boardFittings(), boardShade(), clockHand(false), clockHand(true), clockDial(), clockBracket(), galleryFrame()} {
 		n := m.Format.Floats()
 		for j := 0; j < len(m.Vertices); j += n {
 			v := m.Vertices[j:][:n]

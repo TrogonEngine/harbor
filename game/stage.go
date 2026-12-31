@@ -28,11 +28,26 @@ func loadStage(path string) (*harborstage.Stage, error) {
 }
 
 func stagedOptions(s *harborstage.Stage) sceneOptions {
-	return sceneOptions{stage: s, view: "lane", cinematic: s.Cinematic, reference: s.Quality == "reference", clock: dayClock{active: true, paused: !s.Cycle, hour: s.Hour, period: time.Duration(s.DaySeconds) * time.Second}}
+	return sceneOptions{enhanced: s.Quality != "low", stage: s, view: "lane", cinematic: s.Cinematic, reference: s.Quality == "reference", clock: dayClock{active: true, paused: !s.Cycle, hour: s.Hour, period: time.Duration(s.DaySeconds) * time.Second}}
 }
 
 func (s sceneOptions) graphics(aa string, af int, gi bool) render.Config {
 	cfg := graphicsConfig(aa, af, s.reference, gi)
+	cfg.TransparentShadows = s.enhanced
+	cfg.GPUClusters = s.enhanced && !s.reference
+	if gi && s.enhanced && !s.reference {
+		// The open bay has a bright upper hemisphere. Retain quadratic
+		// terms for the shaded sides of boats, planters and the gull.
+		// Sixteen cells along the waterfront-to-chapel axis retain
+		// the original quay sampling density over the longer span.
+		cfg.DynamicGI.Quality = "high"
+		cfg.DynamicGI.Quadratic = true
+		cfg.DynamicGI.AdaptiveRays = true
+		cfg.DynamicGI.Sweeps = 8
+		// Group rigid hull refits while keeping all 16 probe visits per frame.
+		// A lighting burst still goes through immediately.
+		cfg.DynamicGI.ProxyBatchFrames = 4
+	}
 	if s.stage != nil {
 		cfg.VRAMBudget = uint64(s.stage.VRAMMiB) << 20
 	}
@@ -49,6 +64,9 @@ func (s sceneOptions) graphics(aa string, af int, gi bool) render.Config {
 
 func (s *harbor) oceanConfig() render.OceanConfig {
 	c := render.OceanConfig{Workers: 6, Grid: 136, Radius: 180, Amplitude: .151, WindAngle: 1.28, ReflectionSize: 1024}
+	if s.enhanced {
+		c.Grid, c.ReflectionSize = 176, 1536
+	}
 	if a := s.stage; a != nil {
 		c.Amplitude = a.WaveHeight
 		c.WindAngle = a.Weather.WindAngle

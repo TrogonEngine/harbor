@@ -7,6 +7,7 @@ import (
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/trogon/core"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/weather"
 	"github.com/trogonengine/trogon/render"
 	"github.com/trogonengine/trogon/render/environment"
 )
@@ -58,7 +59,7 @@ func TestRunningLights(t *testing.T) {
 func TestWindOnCrown(t *testing.T) {
 	h := harbor{crown: 3}
 	top := mgl32.Translate3D(-3, 7, 1)
-	w := gfx.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
+	w := weather.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
 	minZ, maxZ := float32(1), float32(-1)
 	for i := range 121 {
 		w.Seconds = float32(i) / 30
@@ -92,7 +93,7 @@ func TestWakeWithoutDraws(t *testing.T) {
 
 func TestWakeStaysOnCourse(t *testing.T) {
 	var regular, skipped passage
-	w := gfx.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
+	w := weather.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
 	for tick := range 361 {
 		w.Seconds = float32(tick) / 60
 		regular.advance(w)
@@ -115,7 +116,7 @@ func TestWakeStaysOnCourse(t *testing.T) {
 			t.Fatal("old wave turned with stern", old, newer)
 		}
 	}
-	regular.advance(gfx.Wind{Seconds: 2})
+	regular.advance(weather.Wind{Seconds: 2})
 	if len(regular.wakes(render.Wake{})) != 0 {
 		t.Fatal("wave from a future tick survived rewind")
 	}
@@ -144,7 +145,7 @@ func TestBoatsClearChannel(t *testing.T) {
 	h := harbor{}
 	h.islands()
 	h.waterfront()
-	w := gfx.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
+	w := weather.Wind{Velocity: mgl32.Vec2{2.1, 6.85}, Gust: .86}
 	left, right := float32(0), float32(0)
 	for i := range 361 {
 		w.Seconds = float32(i) / 10

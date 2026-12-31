@@ -69,11 +69,16 @@ func (s *harbor) upperStory(at facade, face mgl32.Mat4, height float32, wall, ac
 		s.add(drape, s.canvas, linen, at(-.117, y, u), white, face)
 		s.add(s.panel, s.glass, white, at(.049, y, u), vec{.539, .875, 1}, face)
 		s.add(s.frameWood, s.wood, timber, at(0, y, u), white, face)
+		s.add(s.town.lintel, s.dressed, white, at(0, y, u), white, face)
 		s.box(s.wall, cream, at(.123, y-.932, u), vec{.17, .063, .74})
+		if index == 2 && side == 0 {
+			// Independent balconies above the striped canopy.
+			s.flowerGuard(elevation{at(0, y-.945, u), face}, false)
+		}
 		for _, edge := range []float32{-1, 1} {
 			o := u + edge*.857
 			s.box(s.paint, accent, at(.074, y, o), vec{.054, .91, .223})
-			s.add(s.shutter, s.patina, white.Mul(.75), at(.128, y, o), white, face)
+			s.add(s.shutter, s.patina, accent.Mul(1.96), at(.128, y, o), white, face)
 		}
 	}
 }
@@ -111,9 +116,26 @@ func trough() *gfx.MeshData {
 	return m
 }
 
-func (s *harbor) balcony(at facade, y float32, accent vec, face mgl32.Mat4) {
+type balconyStyle int
+
+const (
+	plainRails balconyStyle = iota
+	shellRails
+	clockRails
+)
+
+func (s *harbor) balcony(at facade, y float32, accent vec, face mgl32.Mat4, style balconyStyle) {
+	ornate := style != plainRails
 	s.box(s.wood, timber, at(.44, y, 0), vec{.46, .061, 2.226})
-	s.add(s.railing, s.brass, iron, at(.862, y, 0), white, face)
+	s.add(s.town.brackets, s.wood, timber, at(0, y, 0), white, face)
+	if ornate {
+		// Leave the corners and the intermediate upright proud of both panels.
+		for _, u := range []float32{-1.09, 1.09} {
+			s.joinery(elevation{at(.83, y, u), face}, s.town.art.railing, .064, 0)
+		}
+	} else {
+		s.add(s.railing, s.brass, iron, at(.862, y, 0), white, face)
+	}
 	s.box(s.wood, timber, at(.862, y+.871, 0), vec{.041, .023, 2.215})
 	for _, k := range []float32{-2.18, 2.18} {
 		for _, h := range []float32{.128, .736, .845} {
@@ -130,7 +152,12 @@ func (s *harbor) balcony(at facade, y float32, accent vec, face mgl32.Mat4) {
 		s.ball(s.bronze, white, at(.856, y+.915, o), vec{.053, .065, .053})
 		s.rod(at(.08, y-.462, o), at(.822, y-.05, o), .031, s.brass, iron)
 	}
-	for _, u := range []float32{-1.26, 1.22} {
+	boxes := [2]float32{-1.26, 1.22}
+	if ornate {
+		// Keep the central gilt shell of each iron panel clear.
+		boxes = [2]float32{-1.63, 1.62}
+	}
+	for _, u := range boxes {
 		s.add(s.boxRim, s.clay, white, at(1.018, y+.59, u), white, face)
 		for _, edge := range []float32{-.338, .338} {
 			s.box(s.brass, iron, at(1.012, y+.487, u+edge), vec{.184, .012, .019})
@@ -138,6 +165,11 @@ func (s *harbor) balcony(at facade, y float32, accent vec, face mgl32.Mat4) {
 			s.box(s.brass, iron, at(.844, y+.628, u+edge), vec{.017, .159, .019})
 		}
 		s.shrub(at(1.006, y+.672, u), .79, 0, u)
-		s.shrub(at(1.16, y+.686, u+.251), .708, 4, u+.53)
+		// Trail the vine from the inner end of the box beside the clock.
+		offset := float32(.251)
+		if style == clockRails && u > 0 {
+			offset = -.261
+		}
+		s.shrub(at(1.16, y+.686, u+offset), .708, 4, u+.53)
 	}
 }

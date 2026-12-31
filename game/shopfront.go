@@ -12,7 +12,7 @@ import (
 type shopfront struct {
 	diffuser                            gfx.MeshID
 	casing, leaf, trim, arch, fan, step gfx.MeshID
-	frame, lip, corners, foyer          gfx.MeshID
+	frame, plate, lip, corners, foyer   gfx.MeshID
 }
 
 func threshold() *gfx.MeshData {
@@ -157,7 +157,7 @@ func (s *harbor) entrance(at facade, face mgl32.Mat4, accent vec, lit bool) {
 	s.ball(s.brass, brass, at(-.031, 1.111, u-.37), vec{.037, .041, .041})
 }
 
-func displayFrame() *gfx.MeshData {
+func displayFrame(divided bool) *gfx.MeshData {
 	m := &gfx.MeshData{Label: "shop window and transom", Format: gfx.MeshPosNormalUVTangent}
 	for _, k := range []float32{-1, 1} {
 		roundedBlock(m, vec{k * 1.21, 1.61, -.032}, vec{.07, .94, .154}, .009)
@@ -165,8 +165,10 @@ func displayFrame() *gfx.MeshData {
 		roundedBlock(m, vec{k * 1.21, .824, .108}, vec{.077, .061, .039}, .008)
 		roundedBlock(m, vec{k * 1.21, 2.183, .107}, vec{.079, .043, .041}, .007)
 		roundedBlock(m, vec{0, 1.61 + k*.864, .015}, vec{1.23, .056, .096}, .01)
-		roundedBlock(m, vec{k * .67, 1.61, -.009}, vec{.027, .89, .051}, .006)
-		roundedBlock(m, vec{k * .67, 1.488, .042}, vec{.015, .679, .012}, .005)
+		if divided {
+			roundedBlock(m, vec{k * .67, 1.61, -.009}, vec{.027, .89, .051}, .006)
+			roundedBlock(m, vec{k * .67, 1.488, .042}, vec{.015, .679, .012}, .005)
+		}
 		roundedBlock(m, vec{k * .325, 2.31, .003}, vec{.014, .12, .036}, .004)
 	}
 	roundedBlock(m, vec{0, 2.193, .012}, vec{1.166, .032, .061}, .008)

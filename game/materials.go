@@ -12,8 +12,34 @@ import (
 	"github.com/trogonengine/trogon/render/surfaces"
 )
 
-//go:embed art/*.png art/scans/*.jpg
+//go:embed art/*.png art/scans/*.jpg art/quay/*.mesh art/quay/*.tex
 var artwork embed.FS
+
+func paintedPanel(r *render.Renderer, name string, size int, glow float32) (gfx.MaterialID, error) {
+	f, err := artwork.Open("art/" + name + ".png")
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	img, err := png.Decode(f)
+	if err != nil {
+		return 0, err
+	}
+	if img.Bounds() != image.Rect(0, 0, size, size) {
+		return 0, fmt.Errorf("invalid %s panel %v", name, img.Bounds())
+	}
+	rgba := image.NewRGBA(img.Bounds())
+	draw.Draw(rgba, img.Bounds(), img, image.Point{}, draw.Src)
+	data, err := surfaces.SquareTexture(name, size, rgba.Pix, true)
+	if err != nil {
+		return 0, err
+	}
+	id, err := r.UploadTexture(&data)
+	if err != nil {
+		return 0, err
+	}
+	return r.CreateMaterial(&gfx.MaterialDesc{Label: name, Textures: gfx.MaterialTextures{BaseColor: id, Emissive: id}, Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .76, Emissive: white.Mul(glow)}})
+}
 
 func atlas(name string) (*image.NRGBA, error) {
 	f, err := artwork.Open("art/" + name + ".png")
@@ -63,7 +89,6 @@ func pixels(im *image.NRGBA, cell int, bottomUp bool) (int, []byte) {
 // from the finer grit. Wrap before filtering to avoid a ridge at UV seams.
 func relief(label string, n int, base []byte, strength, rough float32) (surfaces.Set, error) {
 	field := make([]float32, n*n)
-	wrap := func(x, y int) int { return ((y+n)%n)*n + (x+n)%n }
 	for i := range field {
 		p := base[4*i:]
 		h := (float32(p[0]) + 2*float32(p[1]) + float32(p[2])) / 1020
@@ -72,6 +97,11 @@ func relief(label string, n int, base []byte, strength, rough float32) (surfaces
 		}
 		field[i] = h
 	}
+	return embossed(label, n, base, field, strength, rough)
+}
+
+func embossed(label string, n int, base []byte, field []float32, strength, rough float32) (surfaces.Set, error) {
+	wrap := func(x, y int) int { return ((y+n)%n)*n + (x+n)%n }
 	smooth := make([]float32, n*n)
 	for i, h := range field {
 		x, y := i%n, i/n
@@ -175,7 +205,6 @@ func (s *harbor) materials(r *render.Renderer) error {
 		cell                     int
 		relief, roughness, scale float32
 	}{
-		{&s.crust, "bread crust", details, 0, .58, .84, 3.9},
 		{&s.weave, "wicker", details, 1, .57, .69, 4.1},
 		{&s.zinc, "galvanized steel", walls, 0, .29, .44, 2.53},
 		{&s.bronze, "antique brass", details, 2, .28, .37, 1.65},
@@ -191,6 +220,9 @@ func (s *harbor) materials(r *render.Renderer) error {
 	} {
 		var set surfaces.Set
 		switch {
+		case !s.painted && m.id == &s.wall:
+			set, err = masonryScan("plastered_wall_03")
+			m.scale = .25
 		case !s.painted && m.id == &s.stone:
 			set, err = scan("cobblestone_floor_08")
 		case !s.painted && m.id == &s.wood:
@@ -210,7 +242,12 @@ func (s *harbor) materials(r *render.Renderer) error {
 		g := &gfx.SurfaceGraph{Triplanar: true, UVScale: m.scale}
 		params := gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: 1}
 		switch {
-		case m.id == &s.crust || m.id == &s.weave:
+		case !s.painted && m.id == &s.wall:
+			// Match the reflectance of pale limewash before applying the
+			// individual facade colours. Only the surface scan drives relief.
+			params.BaseColor = vec{2.78, 3.04, 3.34}.Vec4(1)
+			params.NormalScale = .78
+		case m.id == &s.weave:
 			g = indoors(g)
 		case m.id == &s.wood:
 			// Use the same plank maps with a dry, satin finish on the chapel.
@@ -237,6 +274,12 @@ func (s *harbor) materials(r *render.Renderer) error {
 			return err
 		}
 	}
+	if err := s.townGlaze(r); err != nil {
+		return err
+	}
+	if err := s.stairFinishes(r); err != nil {
+		return err
+	}
 	for _, set := range []struct {
 		name string
 		ids  *[4]gfx.MaterialID
@@ -256,7 +299,13 @@ func (s *harbor) materials(r *render.Renderer) error {
 			label := fmt.Sprintf("%s-%d", set.name, i)
 			// The wind shader uses UV.y as the flutter weight. Put the
 			// bottom of each plant at v=0 so its root stays still.
-			n, raw := pixels(im, i, set.ids == &s.plants)
+			var n int
+			var raw []byte
+			if set.ids == &s.plants && i == 2 {
+				n, raw = grovePixels()
+			} else {
+				n, raw = pixels(im, i, set.ids == &s.plants)
+			}
 			t, err := surfaces.SquareTexture(label, n, raw, true)
 			if err != nil {
 				return err
@@ -273,12 +322,19 @@ func (s *harbor) materials(r *render.Renderer) error {
 			desc := gfx.MaterialDesc{Label: label, Textures: gfx.MaterialTextures{BaseColor: id}, Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .74}}
 			if set.ids == &s.plants {
 				desc.Alpha = gfx.AlphaMask
+				desc.FixedShadowAlpha = true
 				desc.Surface = foliageExposure()
 				desc.Params.AlphaCutoff = .43
 				desc.Params.Scatter = vec{.15, .32, .092}
 				desc.Params.Roughness = .85
 				desc.DoubleSided = true
 				desc.Wind = gfx.WindBend{Bend: .078, Flutter: .027}
+				if i == 2 {
+					// The roots of the forest span many elevations. Bend by
+					// local leaf weight only, never by height above sea level.
+					desc.Wind = gfx.WindBend{Flutter: .059}
+					desc.DoubleSided = false
+				}
 			} else if set.glow > 0 {
 				// Window interiors emit. Painted signs rely on their lamps.
 				desc.Surface = indoors(nil)
@@ -286,6 +342,11 @@ func (s *harbor) materials(r *render.Renderer) error {
 				desc.Params.Roughness = .94
 				desc.Textures.Emissive = id
 				desc.Params.Emissive = white.Mul(set.glow)
+				// Keep the rear of each shop in shade behind the lit stock.
+				if set.ids == &s.market && (i == 0 || i == 2 || i == 3) {
+					desc.Params.Emissive = white.Mul(.42)
+					desc.Params.BaseColor = white.Mul(.092).Vec4(1)
+				}
 			}
 			if set.ids == &s.shops && i == 2 {
 				dim := desc
@@ -313,6 +374,23 @@ func (s *harbor) materials(r *render.Renderer) error {
 	}
 	s.menu, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "chalk menu", Textures: gfx.MaterialTextures{BaseColor: id, Emissive: id}, Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: .88, Emissive: white.Mul(.25)}})
 	if err != nil {
+		return err
+	}
+	if s.gallery.enamel, err = paintedPanel(r, "mostrador", 1024, .335); err != nil {
+		return err
+	}
+	for i, name := range []string{"louca", "livros"} {
+		if s.gallery.fascia[i], err = paintedPanel(r, name, 1024, .195); err != nil {
+			return err
+		}
+	}
+	if s.gelato.sign, err = paintedPanel(r, "gelados", 512, .195); err != nil {
+		return err
+	}
+	if s.ceramics.backing, err = paintedPanel(r, "faience", 1024, .245); err != nil {
+		return err
+	}
+	if s.cardInk, err = paintedPanel(r, "produce", 512, .21); err != nil {
 		return err
 	}
 	if s.striped, err = ribbonMaterial(r); err != nil {

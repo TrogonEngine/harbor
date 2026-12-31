@@ -2,12 +2,75 @@
 
 Walk down the rainy market street. Approach the café on the left, cross to the fruit stall on the right, then visit the florist on the left. The window and overhead lamp brighten as you approach each stop. After the third, the rain eases and the sun brightens over the quay.
 
+Press **0** for the view from the water. Press it again to fly over the bay, then cycle through the ridges, chapel, channel, lighthouse and waterfront. The village climbs two terraces beneath a 34-metre summit.
+
+Press **8** to inspect the two-sided clock outside Louça do Cais, its cast brass housing, the iron balcony panels and the carved shopfronts. The hands follow the daylight controls on both sides of the clock. Press **9** for a twelve-second walk past the pottery shop and café.
+
+Press **6** to see the bakery corner and step through the upper balconies, carved doors, tiled walls and hillside houses. Press **7** for a fourteen-second walk along the shopfronts. The green shutters, rosewood entry and ironwork use Meshy models with four levels of detail.
+
+At the quay, a cargo tricycle carries oranges for the fruit stall. A gull perches above a lifebuoy on the mooring post. Beside the front wheel, slatted boxes support a basket of mackerel and a teal weighing scale. A ginger tabby sits on the stack beside the basket. Across the lane, a cane fish trap with striped floats rests on a parcel between the kegs and bottle crates. A red storm lantern on the upright keg lights up at dusk. A crate of brown crabs stands beside the bottles. Press **V** once from the starting view to see both sides. Press **C** to step through the tricycle, fishing gear, catch, gull, fish market, tabby, oranges, lifebuoy, lantern and crabs, then return to your walking position.
+
+A cormorant takes off from the rowing boat, circles the bay and lands back on the moving seat. Press **Y** to follow its flight and **Y** again to return to your walking position. A canvas fishing bag sits on the stern seat. Press **K** for the view from the quay. Press **I** to cycle through the broadside, the bird and the bag. Press it once more to resume walking.
+
 The street has a 5.17 m central lane between curbs and two raised sidewalks. The player can move up to 4.33 m either side of the centreline, with clearance around ten round palm beds. The walk from the quay to the upper terrace is 40.51 m. A green spotlight inside each stone planter lights the palm trunk after sunset.
 
-Press **J** for the ten-second walk past the bakery. Press **H** to walk up to the chapel and turn back toward the boats. Move or turn at any point to take control. To explore on foot, turn around at the starting point to face the square. Walk up the middle of the nine steps and look back toward the sails. Climbing the steps leaves the three shop stops unchanged. The two lanterns on the pillars and two beside the chapel door follow the day cycle.
+At the café, Marujo, a Portuguese water dog in a red neckerchief, rests between the planter and the bentwood chair. Each place at the table has an espresso with a blue floral design and a pastel de nata on a turquoise plate. A small turquoise vase holds a bunch of marigolds. Press **F** for the dog, the breakfast setting, the terrace and the café window. The fourth view moves along the glass past the grinder, copper espresso machine and painted coffee pot. A fifth press restores your walking position.
+
+Near the quay, the ship chandler displays a copper diving helmet, a netted glass float and a pulley block. Across the street, a dial scale separates the tilted trays of crabs and red snapper. Press **X** to visit both windows, orbit the helmet and inspect the snapper, crabs and brass dial. The seventh press starts a twelve-second tour of the fish counter. Press once more to resume walking.
+
+Louça do Cais occupies the first window on the left. Press **Z** for the full display, a blue-and-white sailing ship jug, a sardine platter and a painted rooster. The next press begins a twelve-second tour. Press again to see the jug with atlases and flowers in the sitting room at the far end of the street. One more press returns to your walking position.
+
+The two bookshops display nautical antiques. Press **O** to see the window near the start, its model caravel, a stack of atlases and the globe in the opposite shop. Press once more to return to your walk.
+
+Press **Q** for the orchid window. Press again for a 12-second camera loop, then step through the spotted yellow orchid, white moth orchid and lilac Cattleya. One more press returns you to the street.
+
+Press **E** to see the flower stall. Press it again for a ten-second camera loop from the basket of daisies and pail of peonies up to the sunflower pitcher. Further presses show the sunflowers, the two lower bouquets, the hydrangea and the watering can, then return to your place on the street.
+
+Across from the florist, a turquoise scooter stands outside the fish shop. A cream helmet and a leather suitcase rest on its saddle. The scooter stays parked. Press **M** to see the three models in turn and once more to return. Press **N** for a seven-second walk around the scooter.
+
+Press **U** to see the bakery, bicycle, fruit crates and greengrocer. Press again for the grapes, pineapples and bananas, then the twelve-second shelf tour. One more press returns to the walk. Press **J** for the ten-second walk past the bakery. Press **H** to walk up to the chapel and turn back toward the boats. Move or turn at any point to take control. To explore on foot, turn around at the starting point to face the square. Walk up the middle of the nine steps and look back toward the sails. Climbing the steps leaves the three shop stops unchanged. The two lanterns on the pillars and two beside the chapel door follow the day cycle.
 
 | View | Command |
 | --- | --- |
+| Island from the sea | `go run ./harbor -view ilha -hour 15.82 -dry` |
+| Fly across the bay | `go run ./harbor -view voo -hour 15.82 -dry` |
+| Louça do Cais | `go run ./harbor -view galeria -hour 15.33 -dry` |
+| Clock in the morning | `go run ./harbor -view relogio -hour 10.17 -dry` |
+| Back dial | `go run ./harbor -view mostrador -hour 15.75 -dry` |
+| Bookshop facade | `go run ./harbor -view livreiro -hour 9.93 -dry` |
+| Scallop shells on the railing | `go run ./harbor -view gradil -hour 14.34 -dry` |
+| Street clock at dusk | `go run ./harbor -view arcada -hour 18.54 -dry` |
+| Bakery corner | `go run ./harbor -view sobrado -hour 10.1 -dry` |
+| Carved door, fanlight and shutters | `go run ./harbor -view entalhes -hour 10.65 -dry` |
+| Ironwork and limestone brackets | `go run ./harbor -view ferro -hour 10.65 -dry` |
+| Evening lanterns | `go run ./harbor -view sobrado -hour 18.56 -dry` |
+| Western slope from the promenade | `go run ./harbor -view encosta -dry -hour 10.75` |
+| Square lights at dusk | `go run ./harbor -view sereno -dry -hour 18.65` |
+| Opal lights in the railings | `go run ./harbor -view arandelas -dry -hour 18.65` |
+| Chapel from the steps | `go run ./harbor -view capela -dry -hour 10.75` |
+| Chapel planters in afternoon light | `go run ./harbor -view jardim -dry -hour 15.4` |
+| Heliconia and blue pottery | `go run ./harbor -view heliconia -dry -hour 15.4` |
+| Anthurium by the door | `go run ./harbor -view anturio -dry -hour 15.4` |
+| Painted faience | `go run ./harbor -view faial -dry -hour 15.4` |
+| Maranta at the foot of the steps | `go run ./harbor -view maranta -dry -hour 15.4` |
+| Carved double door | `go run ./harbor -view portada -dry -hour 10.75` |
+| Rose window at dusk | `go run ./harbor -view vitral -dry -hour 19.1` |
+| Bronze bell | `go run ./harbor -view sino -dry -hour 10.75` |
+| Mango tree between pink and yellow ipês | `go run ./harbor -view mangueira -dry -hour 10.75` |
+| Fruit on the branches | `go run ./harbor -view mangas -dry -hour 10.75` |
+| Individual mangoes and leaf veins | `go run ./harbor -view cacho -dry -hour 10.75` |
+| Yellow ipê flowers | `go run ./harbor -view florada -dry -hour 10.75` |
+| West ridge from the water | `go run ./harbor -view restinga -dry -hour 10.75` |
+| Coconut palms | `go run ./harbor -view coqueiral -dry -hour 10.75` |
+| Tropical almond from the beach | `go run ./harbor -view amendoeira -dry -hour 10.75` |
+| Wild orchid on the fork | `go run ./harbor -view epifita -dry -hour 10.75` |
+| Granite beside the promenade | `go run ./harbor -view pedras -dry -hour 10.75` |
+| Under the mango tree | `go run ./harbor -view submata -dry -hour 10.75` |
+| Bromeliad rosettes | `go run ./harbor -view bromelias -dry -hour 10.75` |
+| Guaimbê foliage | `go run ./harbor -view guaimbe -dry -hour 10.75` |
+| Trumpet trees above the bay | `go run ./harbor -view ipes -dry -hour 10.75` |
+| Firs and silver birches above the promenade | `go run ./harbor -view mata -dry -hour 10.75` |
+| Above the cove, looking toward the ridge | `go run ./harbor -view mirante -dry -hour 10.75` |
 | From the market toward the square | `go run ./harbor -view inland -dry -hour 14.5` |
 | From the foot of the square at dusk | `go run ./harbor -view square -dry -hour 18.18` |
 | From the terrace toward the bay | `go run ./harbor -view terrace -dry -hour 15.25` |
@@ -15,7 +78,63 @@ Press **J** for the ten-second walk past the bakery. Press **H** to walk up to t
 | Padaria sign facing the market | `go run ./harbor -view sign -hour 18.35 -dry` |
 | Padaria sign facing the waterfront | `go run ./harbor -view signback -hour 18.35 -dry` |
 | Delivery bicycle outside Padaria | `go run ./harbor -view bicycle -dry -calm -hour 16.4` |
+| Quay deliveries and the boats | `go run ./harbor -view quay -dry -hour 16.65` |
+| Cargo tricycle with oranges | `go run ./harbor -view cargo -dry -hour 10.25` |
+| Storm lantern at dusk | `go run ./harbor -view lantern -dry -hour 18.15` |
+| Marujo at the café | `go run ./harbor -view marujo -dry -hour 10.8` |
+| Coffee and pastel de nata | `go run ./harbor -view breakfast -dry -hour 10` |
+| Nautical bookshop | `go run ./harbor -view livraria -dry -calm -hour 15.5` |
+| Model caravel | `go run ./harbor -view caravela -dry -calm -hour 15.5` |
+| Leather atlases | `go run ./harbor -view atlas -dry -calm -hour 15.5` |
+| Terrestrial globe | `go run ./harbor -view globo -dry -calm -hour 10.4` |
+| Orchid window | `go run ./harbor -view orquideas -dry -hour 10.4` |
+| Orchid camera loop | `go run ./harbor -view orquidario -dry -hour 10.4` |
+| Spotted orchid | `go run ./harbor -view pintada -dry -hour 10.4` |
+| White moth orchid | `go run ./harbor -view falena -dry -hour 10.4` |
+| Lilac Cattleya | `go run ./harbor -view cattleya -dry -hour 10.4` |
+| Flower shop display | `go run ./harbor -view flowers -dry -calm -hour 10.4` |
+| Flower stall camera loop | `go run ./harbor -view buques -dry -hour 10.4` |
+| Sunflowers | `go run ./harbor -view girassois -dry -hour 10.4` |
+| Peonies and daisies | `go run ./harbor -view cesto -dry -hour 10.4` |
+| Potted hydrangea | `go run ./harbor -view hortensia -dry -calm -hour 10.4` |
+| Watering can | `go run ./harbor -view regador -dry -calm -hour 10.4` |
+| Parked scooter | `go run ./harbor -view scooter -dry -calm -hour 14.25` |
+| Helmet and goggles | `go run ./harbor -view helmet -dry -calm -hour 14.25` |
+| Suitcase on the saddle | `go run ./harbor -view valise -dry -calm -hour 14.25` |
+| Ship chandler | `go run ./harbor -view armazem -dry -hour 14.6` |
+| Diving helmet | `go run ./harbor -view mergulho -dry -hour 14.6` |
+| Fishmonger | `go run ./harbor -view peixaria -dry -hour 14.6` |
+| Red snapper | `go run ./harbor -view pargos -dry -hour 14.6` |
+| Crab tray in the window | `go run ./harbor -view sapateiras -dry -hour 14.6` |
+| Scale dial | `go run ./harbor -view balanca -dry -hour 14.6` |
+| Twelve-second fish counter tour | `go run ./harbor -view pescado -dry -hour 14.6` |
+| Café window | `go run ./harbor -view torra -dry -hour 10.2` |
+| Outside the café | `go run ./harbor -view esplanada -dry -hour 10.8` |
+| Brown crabs on the quay | `go run ./harbor -view crabs -dry -hour 13.7` |
+| Fish trap and marker floats | `go run ./harbor -view tackle -dry -hour 12.8` |
+| Fresh mackerel in a wicker basket | `go run ./harbor -view catch -dry -hour 13.7` |
+| Weighing scale beside the catch | `go run ./harbor -view marketday -dry -hour 13.7` |
+| Tabby at eye level | `go run ./harbor -view tabby -dry -hour 13.7` |
+| Oranges on the tricycle | `go run ./harbor -view citrus -dry -hour 13.7` |
+| Lifebuoy and gull | `go run ./harbor -view lifebuoy -dry -hour 13.7` |
+| Gull on the mooring post | `go run ./harbor -view gull -dry -hour 10.25` |
 | Sun shafts through the palms | `go run ./harbor -view rays -hour 17.31 -dry` |
+| Skiff in the morning | `go run ./harbor -view broadside -hour 8.15 -dry` |
+| Follow the cormorant | `go run ./harbor -view flight -hour 8.15 -dry` |
+| Bakery window | `go run ./harbor -view bread -hour 15.4 -dry` |
+| Sorvetes da Praça | `go run ./harbor -view gelados -hour 10.75 -dry` |
+| Twelve-second ice cream tour | `go run ./harbor -view verao -hour 10.75 -dry` |
+| Enamel sign, straight on | `go run ./harbor -view ferragens -hour 10.75 -dry` |
+| Lemon tree | `go run ./harbor -view limoeiro -hour 10.75 -dry` |
+| Parasol lights | `go run ./harbor -view largo -hour 19.5 -dry` |
+| Louça do Cais | `go run ./harbor -view ceramica -hour 14.6 -dry` |
+| Pottery tour | `go run ./harbor -view olaria -hour 14.6 -dry` |
+| Sitting room | `go run ./harbor -view sala -hour 14.6 -dry` |
+| Fruit crates | `go run ./harbor -view orchard -hour 15.4 -dry` |
+| Greengrocer | `go run ./harbor -view quitanda -hour 10.4 -dry` |
+| Upper shelf | `go run ./harbor -view uvas -hour 10.4 -dry` or use `abacaxi` and `bananas` |
+| Twelve-second fruit tour | `go run ./harbor -view safra -hour 10.4 -dry` |
+| Fishing bag on the stern seat | `go run ./harbor -view creel -hour 9.1 -dry` |
 | Rowing boat at sunset | `go run ./harbor -view skiff -hour 17.45 -dry` |
 
 From the packaged player’s starting view, press **V** ten times to reach the Padaria sign. Use **P** to resume the paused clock. For a running clock on the other side of the sign, use `go run ./harbor -view signback -timelapse`.
@@ -24,11 +143,17 @@ The parked delivery bicycle sits between the first two palms on the bakery side.
 
 Use `go run ./harbor -view mosaic -dry -hour 15.75` to look down the stone path beside the palms. The `planter` view looks across a single bed. Try `-view palms -hour 18.5` to see the uplights on the bark at dusk.
 
-Use Go 1.27.1 with the current Trogon workspace. The game uses engine APIs developed in the local checkouts. From the workspace root run `go run ./harbor`, or run `go run .` from this repository. The commands below use the workspace root.
+Use Go 1.27.1 and the private Trogon v0.7.1-harbor.1 build based on v0.7.0. For the private build, run `go run .` from this repository. Its local `go.work` selects the SDK in `../output/harbor/fullhd/trogon/v0.7.1-harbor.1`. To run the `./harbor` examples from the parent directory, first set `export GOWORK="$PWD/harbor/go.work"`. To reproduce the release without a workspace, use the file proxy and isolated module cache described in the release folder.
 
 The [player](main.go) runs the [game](game) with its embedded art. It needs the core, physics, and rendering modules. The optional [Studio integration](studio) has its own Go module. Both programs read the same [stage data](stage).
 
 Run `go run ./harbor -view shopfront -hour 18.6` for a close view of the bakery entrance. Compare it at `-hour 10`. The door has an arched fanlight, a curtained recess and raised wooden panels. Light from the five occupied entrances follows the clock. Clear panes reflect the local probe more strongly at shallow angles. They use the renderer’s `THIN_GLASS` feature and leave the view through the glass undistorted.
+
+## Quay rendering
+
+The high quality profile uses Trogon 0.7 for tinted shadows through shop windows, a refracted wave field baked from the bay depth, and dampness projected onto the road before lighting. The tricycle streams its colour, normal and material maps together. The smaller deliveries retain compressed textures. The Studio project selects 1536-pixel reflections. Use `-enhanced=false` for the earlier surface, swell and material paths. The Studio reflection setting remains independent.
+
+The packaged game enables indirect daylight and adaptive resolution for capped windows. GPU timing includes the lighting probes. Use `-gi=false` to switch off the indirect pass, and `-adaptive=false` for fixed resolution. Offscreen images and reference views always use a fixed resolution. When timing a replay, compare the same view, hour, wind, resolution and antialiasing across builds.
 
 ## Controls
 
@@ -47,7 +172,28 @@ Run `go run ./harbor -view shopfront -hour 18.6` for a close view of the bakery 
 | Comma / period | Step back or forward one hour and hold that time. |
 | V | Cycle through the quay, bay, rig, palm canopy, inland street, square, terrace, waterfront, delivery bicycle and Padaria sign before returning to your walking position. Moving or turning also returns to the player. |
 | L | Toggle the sun shafts. The day clock and background fog keep their current settings. |
+| Y | Follow the cormorant in flight. Press again to resume walking. |
+| U | Visit the bakery, bicycle, fruit crates, greengrocer, grapes, pineapples and bananas, then tour the shelf and resume walking. |
+| I | Inspect the boat broadside, cormorant and fishing bag. Press again to resume walking. |
 | K | Look down at the skiff from the quay. Press again to return to your walking position. |
+| 0 | Cycle through the island panorama, flyover, hills and lighthouse views. |
+| 1 | Inspect the ice cream cart, sundae, cones and sign, tour the counter and square, visit the lemon tree, then return to your walk. |
+| 2 | Visit the mango tree, fruit, a fruiting branch, the wild orchid, the ipês, a flowering branch, the understory, granite outcrops, bromeliads, guaimbês, the grove, lookout, coastal ridge, coconut palms, tropical almond and promenade, then return to your walk. |
+| 3 | Inspect the chapel, doors, stained glass and bronze bell, look across the square, then return to your walk. |
+| 4 | Visit the planters, heliconia, anthurium, painted faience and maranta. Press again to return to your walk. |
+| 5 | See the evening square, chapel, illuminated railings and view back toward the bay. Press again to resume walking. The lamps follow the time of day. |
+| 6 | Inspect the ten facade views, then return to your walk. |
+| 7 | Start a fourteen-second walk along the shopfronts. |
+| 8 | Step through the clock, balcony and shopfront views, then resume your walk. |
+| 9 | Walk towards the street clock and turn to follow the galleries. |
+| Z | Inspect the pottery, tour the display, then visit the sitting room and return to your walk. |
+| O | Inspect the two bookshops, caravel, atlases and globe, then resume walking. |
+| E | Inspect the bench, hydrangea and watering can, then resume walking. |
+| M | Cycle through the scooter, helmet and suitcase, then resume walking. |
+| N | Walk around the parked scooter for seven seconds. |
+| X | Inspect the ship chandler, diving helmet, fishmonger, snapper, crabs and scale, then tour the counter. Press again to resume walking. |
+| F | Inspect Marujo, the breakfast table, the terrace and the café window. Press again to resume walking. |
+| C | Inspect the tricycle, fishing gear, catch, gull, fish market, tabby, oranges, lifebuoy, lantern and crabs in order. Press again to resume walking. |
 | R | Restart the walk, camera and lighting |
 | Escape | Quit |
 
@@ -88,11 +234,14 @@ The files contain the built-in stage. Studio exports are separate.
 
 ## Automatic walks
 
-Use `-autowalk` to follow a capture route once in the live window. The player moves at 60 simulation ticks per second. The camera also samples the path between ticks when the display runs faster. The same shop triggers and plant contacts apply as on foot. Take over at any point with **WASD** or the arrow keys. **B**, **K** and **V** stop the walk and switch cameras. **R** returns to the start. At the end of a route you can keep exploring.
+Use `-autowalk` to follow a capture route once in the live window. The player moves at 60 simulation ticks per second. The camera also samples the path between ticks when the display runs faster. The same shop triggers and plant contacts apply as on foot. Take over at any point with **WASD** or the arrow keys. **1**, **2**, **B**, **C**, **E**, **F**, **I**, **K**, **M**, **O**, **Q**, **U**, **V**, **X**, **Y** and **Z** stop the walk and switch cameras. **R** returns to the start. At the end of a route you can keep exploring.
 
 | Run from the workspace root | Route |
 | --- | --- |
 | `go run ./harbor -autowalk` | Follow the centre of the street for 12 seconds. |
+| `go run ./harbor -autowalk -view galerias -dry -hour 15.33` | Approach the clock from the square and continue to the café. |
+| `go run ./harbor -autowalk -view sobrados -dry -hour 10.1` | Walk from the bakery corner along the street. |
+| `go run ./harbor -autowalk -view postcard -dry -calm -hour 14.25` | Walk in an arc beside the scooter over seven seconds. |
 | `go run ./harbor -autowalk -view delivery -dry -hour 16.4` | Approach Padaria and pass the bicycle over ten seconds. |
 | `go run ./harbor -autowalk -view ascent -dry -hour 16.3` | Walk up the tiled steps, approach the chapel and turn back toward the water over 14 seconds. |
 | `go run ./harbor -autowalk -view market` | Visit the café, fruit stall and florist over 18 seconds. |
@@ -128,7 +277,9 @@ Run `go run ./harbor -view wake -hour 9.3` to watch the turn. A short wedge foll
 
 The sail solver projects the free points out of the spars and separates nearby cloth particles. Propulsion uses an apparent-wind model at the mast. It does not integrate forces from every triangle or simulate unrestricted steering.
 
-Use `-gi` for Vulkan indirect lighting with simplified geometry, 24 rays, two bounces and 16 probe updates per frame. Use `-reference -gi` to trace the full scene. Capture waits for the initial grid. Fast lighting changes can outrun either budget.
+The shipped stage enables Vulkan indirect lighting with simplified geometry, 24 rays, two bounces and a budget of 16 probe updates per frame. The fixed indirect-light grid covers the promenade, near trees and upper square. A single ground surface represents the square for bounce rays, keeping the lowest probes out of the landing slab. Distant houses cast direct shadows and stay out of the simplified bounce geometry. With authored proxies, the renderer combines up to four budgets into one dispatch using the latest hull poses. It immediately schedules new grids and major lighting changes. Direct lights, buoyancy and wave animation still update every frame. The player skips dark lamps after daylight and stage multipliers have been applied.
+
+The fixed shadow coverage flag is reserved for immutable glass and foliage alpha inputs. Changes in transforms, wind, instance opacity or shadow projections still invalidate the affected maps. Planar reflection culling uses the reflected camera and retains dynamic geometry. Both improvements are in the private SDK. See [the changes relative to v0.7.0](../output/harbor/fullhd/trogon/renderer.patch). Use `-reference -gi` to trace the full scene. Capture waits for the initial grid. Fast lighting changes can outrun either budget.
 
 ## Image quality
 
@@ -194,25 +345,34 @@ For the motion studies, replace `-view bay -timelapse` and the frame count with 
 
 ## Art and geometry
 
+- The [art collection](game/art/quay/README.md) contains seventy-nine meshes from seventy-seven Meshy models. [lemon.go](game/lemon.go) anchors the potted lemon tree at the street corner and keeps the planter still in the wind. [gelato.go](game/gelato.go) sets the cart beside the church stairs. The striped parasol shelters the counter from rain, and the wind bends the scalloped hem. The cart yields to a palm bed placed there in a custom stage. [ceramics.go](game/ceramics.go) places the jug, plate and rooster on a brass easel and wooden plinths and reuses the jug on the sitting room sill. The bakery, bicycle and fruit stall use eight stock models and the orange shared with the tricycle. [produce.go](game/produce.go) fits eight pieces of fruit on the upper shelf and shares one atlas between the enamel labels. [bookshop.go](game/bookshop.go) shares three models between two single-pane displays and places the atlases on walnut map drawers. [cormorant.go](game/cormorant.go) sets up the fishing bag and the bird on the skiff. [florist_bench.go](game/florist_bench.go) fits the five outdoor models to the bench and pavement. [orchids.go](game/orchids.go) centres three potted orchids on turned wooden stands behind the glass. [orchidfinish](studio/orchidfinish) rebuilds their 16 blooms before baking and packs the petal veins, speckles and throat colours into each plant’s material. [hydrangea.go](game/hydrangea.go) attaches folded sepals to the imported plant. [rain_cover.go](game/rain_cover.go) samples the meshes of the florist’s display and the scooter so raindrops can land between the props. [scooter.go](game/scooter.go) places the scooter, helmet and suitcase as a group and samples their top surfaces for rain when loading the scene. [cafe.go](game/cafe.go) places seven of them at the café. The window and the two place settings share a single coffee mesh and a pastry mesh. [rain_cover.go](game/rain_cover.go) samples the leaves, petals and vase above the tabletop when loading the café. The other twelve appear on the quay. [lantern.go](game/lantern.go) locates the storm lantern on the keg, masks the glow to its frosted globe and links its light to the daylight cycle. [citrus.go](game/citrus.go) shares the imported leafy orange between the tricycle and the fruit stall. A lower-cost dimpled mesh fills the rest of each tray. [trap.go](game/trap.go) builds the cane pot, funnel netting, bindings and floats. [cargo.go](game/cargo.go) stacks two slatted boxes under each display, hangs the lifebuoy on a bronze hook and seats the gull on the post cap. The loads share their placements with walking and rain checks. A custom stage can move a palm bed into a load’s footprint to hide that load.
 - The [surface scans](game/art/scans/README.md) provide separate 2K albedo, roughness, normal and height maps for stone paving, weathered timber and rock. Use `-painted` to compare with the earlier materials.
 - The [art directory](game/art) also holds eight original AI-generated PNGs embedded at build time. [materials.go](game/materials.go) isolates the four panels of each atlas before generating mipmaps, keeps source resolution and preserves foliage coverage. It derives height, normal and roughness maps from the paving and material samples. These approximate relief from brightness.
 - [paving.go](game/paving.go) lays out the basalt and limestone wave in twelve sections on each side of the lane. The tesserae and flagstones use `surfaces.Paving` and share the rock scan with the coastal cliffs. The distant mesh keeps the pattern and drops the bevels.
 - The `garden` camera faces the bookshop planters. [nursery.go](game/nursery.go) models split-leaf monstera, bougainvillea, ribbon plants and two lengths of pothos. The plants share one mesh per variety. [venation.go](game/venation.go) uses the second UV set for pigmentation, veins and openings so the first can still drive wind. [pottery.go](game/pottery.go) keeps the recessed soil and terracotta still when you brush a plant.
-- [stair.go](game/stair.go) batches the limestone treads, landing and glazed risers. The handrails follow the pitch of the steps and turn back into the end posts.
-- [portal.go](game/portal.go) turns the timber grain and normal map along the individual door rails. The portal stone, timber joinery and cast bronze pulls each use a separate material.
+- In high quality, [garden.go](game/garden.go) places 21 planters in the village. Blue-and-white faience carries a thin glaze and the terracotta has a rough surface. Only the foliage moves in the wind. Eight soft contact shadows sit on the square paving and chapel landing. The four fixed close-ups use shallow focus. Walking keeps the scene sharp. Use `-enhanced=false` to keep the simpler nursery pots.
+- [stair.go](game/stair.go) batches the stone treads and the landing. [Stonework](game/stonework.go) uses separate [surface scans](game/art/scans/README.md) for plaster and dressed stone, retaining 2K colour and normals with 512 px roughness and height. [Azulejos](game/azulejo.go) gives each of the 270 ceramic faces a full glaze pattern and a bevel. Use `-view arandelas -dry -hour 15.4` for daylight or `-hour 18.65` for the lanterns.
+- [portal.go](game/portal.go) sweeps a mitred profile around each of the six painted panels. Raised stiles, brass studs and a dentilled cornice cast shadows across the entrance. The two friezes share the step glaze. [Roof edges](game/roof.go) have individual curved clay lips and shaded undersides.
 - [strelitzia.go](game/strelitzia.go) models the leaves, stems and blossoms of the bird of paradise. The second UV channel carries the veins while the first keeps wind motion anchored at the pot.
 - [roof.go](game/roof.go) fits two tiled slopes to the end gables of each shop. The roof and its ridge belong to the same placement group as the shop.
 - [promenade.go](game/promenade.go) models twelve jointed capstones around each upright palm. A recessed spotlight grazes the trunk and a short fill lights the ferns. The limestone extends to the paving. [soil.go](game/soil.go) places the roots and gravel on a shared height field. Movement, collision and rendering share the same bed positions.
-- [architecture.go](game/architecture.go) builds modeled display cases, panelled doors, pottery, signs and café furniture. Shops use a projected background on five interior surfaces behind glass. [displays.go](game/displays.go) adds 3D foreground props including fruit trays, cups, bottles and lights. Shops cannot be entered.
+- [architecture.go](game/architecture.go) builds modeled display cases, panelled doors, pottery, signs and café furniture. Shops use a projected background on five interior surfaces behind glass. [displays.go](game/displays.go) adds 3D foreground props including fruit trays, coffee equipment, cups and lights. Shops cannot be entered.
 - [sign.go](game/sign.go) pairs each painted sign face with a brass reflector and a warm spotlight. They share one position and aim. The bracket and panel stay rigid in the wind. The day clock dims the bulbs and the light they cast together.
-- [skiff.go](game/skiff.go) builds the clinker hull, oars, seats, brass fittings and lifebuoy. The skiff and both sailboats use four ocean height samples to pitch and roll. Each mooring line follows a catenary between a fixed post and a moving eye. The skiff has a prescribed swing in the swell. Rope tension does not drive the hull. Harbor leaves the berth empty if a custom sailboat mooring overlaps it.
+- [skiff.go](game/skiff.go) builds the clinker hull, oars, seats, brass fittings and lifebuoy. [flight.go](game/flight.go) moves the bird through a twelve-second loop. Record it with `-view flight -capture-fps 30 -frames 360 -hour 8.15 -dry` and the streaming command above. The skiff and both sailboats use four ocean height samples to pitch and roll. Each mooring line follows a catenary between a fixed post and a moving eye. The skiff has a prescribed swing in the swell. Rope tension does not drive the hull. Harbor leaves the berth empty if a custom sailboat mooring overlaps it.
 - [bicycle.go](game/bicycle.go) uses the renderer’s tube sweeps for the curved steel frame, tyres, crossed spokes and woven basket. Six material batches share the same pose. The bread uses the loaves from the bakery display.
 - [fixtures.go](game/fixtures.go) builds the bentwood chairs, brass lantern cages, rounded kerbs, cast drain covers and shutters. Each awning uses two meshes for the alternating cloth stripes. Its rain shelter follows the same curve as the fabric.
 - [upstairs.go](game/upstairs.go) builds twenty window recesses with separate curtains, glass and timber frames. The interiors project the same room artwork at two brightness levels. Wrought iron rails support window boxes with metal straps.
-- [florist.go](game/florist.go) builds five pails of cut flowers from three arrangements. Each arrangement uses one mesh for its stems, folded leaves, petals and pollen. [bakery.go](game/bakery.go) models the diagonal cuts and raised crust on the loaves.
+- [florist.go](game/florist.go) places the sunflower pitcher on the bench and the pail and basket on the paving. [peony.go](game/peony.go) adds curled petals to the nine flower centres and builds a lower detail level for distant views. [bakery.go](game/bakery.go) places the two baskets and nine upright baguettes. The three loaves on the bicycle reuse the same mesh. [displays.go](game/displays.go) stacks 32 pears and 32 apples in the trays next to the oranges.
 - [detail.go](game/detail.go) generates a coarser index buffer for curved surfaces and measures the largest deviation at the midpoints of the simplified triangle edges. Rounded blocks switch to flat faces using the maximum corner displacement. The renderer chooses the lower level only when the projected error is below one pixel.
 - [models.go](game/models.go) makes the turned profiles, post caps and shop merchandise. [scene.go](game/scene.go) uses a height query to stop rain at awnings, curbs, palm beds and mooring posts.
-- [islands.go](game/islands.go) builds three coastal height fields with slope erosion. [shore_stream.go](game/shore_stream.go) generates the nearby ground cover and rocks asynchronously across 49 cells. The ocean samples them for depth, wave shoaling and shore foam. Slope, elevation and the same noise field determine both ground tint and canopy placement. The two nearby forests each use a single mesh of crossed leaf cutouts. The distant ridge uses only terrain colours.
+- [islands.go](game/islands.go) erodes five coastal height fields. The ocean samples the terrain for depth, wave shoaling and shore foam. [shore_stream.go](game/shore_stream.go) generates nearby ground cover and rocks asynchronously across 49 cells.
+- [brazil.go](game/brazil.go) places eight mango trees and eight flowering ipês on the two sides of the village. Their base models share two Meshy meshes and three BC7 colour maps. [mango.go](game/mango.go) fits individual shoots from two more Meshy exports to the nearest three trees. The other trees use eight views of the same leaves and flowers baked into each colour map. The ground height comes from the sculpted shelf beneath each root. In a custom stage, flooded sites stay empty.
+- [chapel.go](game/chapel.go) keeps the blue double door at 5,078 triangles throughout the approach, with a satin paint response distinct from the gilt decoration. Low quality uses the same door with the 512 px mip chain and the simpler bell and glass. For a comparison, run the same camera with and without `-enhanced=false`. Select `-view ascent -dry -hour 15.4` for the climb or `-view capela -dry -hour 18.65` for the evening lights.
+- [restinga.go](game/restinga.go) plants seven coconut palms and five tropical almonds along the ridge above the beach. The conifers grow shorter near these trees. The original distribution of roots and random sequence stay the same.
+- [epiphyte.go](game/epiphyte.go) attaches a bare-root orchid to the nearest mango fork. The bark gains fine grain in world coordinates. Nine instances of the same granite mesh sit at different depths beside the paving. Short grass fills pockets of soil between them.
+- [understory.go](game/understory.go) places fifteen guaimbês and sixteen bromeliads in groups at the foot of the west slope. The stems follow the edited terrain. Curved grass blades share the forest mesh. [litter.go](game/litter.go) reuses one leaf from the mesh of a mango branch and fits it to the triangles of the rock beneath it.
+- [grove.go](game/grove.go) groups the three nearer forests into 32 m cells for camera, reflection and shadow culling. Each tree stays in its root cell, including overhanging branches. Separate seeds control placement and shape. Firs grow in staggered tiers, with shorter trees across the bay. Forked silver birches carry overlapping leaf clusters and trailing shoots. The two remote ridges use terrain colours alone.
+- [grove_texture.go](game/grove_texture.go) draws leaves, fir boughs, silver bark, coastal grasses and small white flowers in one 1024 × 1024 atlas. The large leaf clusters curve around their centres. Distant brush uses fewer triangles. Wind flutter is strongest near the tips. Each end of a grass clump samples the same height field as the ocean to stay rooted on slopes.
 - [coast.go](game/coast.go) places fractured shoreline rocks, palms, a lighthouse and two sailboats. Ropes hang in catenaries between the outer posts. The rails follow the curved gunwale, with fenders suspended outside the hull. The sails use seven panels with raised seams and UVs attached to the cloth. Four surface samples per hull drive pitch, roll and vertical motion. The masthead light follows the rig. A distance field sampled after wave displacement adds ripples and broken foam along the hull without changing buoyancy. A 1024 × 512 planar pass reflects the waterfront.
 - The windows use rectangular area lights. The double-sided sails and leaves face the viewer for shading. A reduced weather exposure keeps standing water off the leaves.
 - To record the market route, replace `-frames 720` with `-view market -frames 1080` in the streaming command and use `market.mp4` as the output filename. The camera uses the same proximity trigger as interactive play.

@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/core/contracts/weather"
 )
 
 func TestCoastalRange(t *testing.T) {
@@ -45,34 +46,126 @@ func TestCoastalRange(t *testing.T) {
 func TestCoastalForest(t *testing.T) {
 	var s harbor
 	s.islands()
+	total := 0
+	var west [3]int
 	for i, a := range s.shelves {
-		m := a.forest()
+		parts := a.forest()
 		if a.step > .3 {
-			if len(m.Indices) != 0 {
+			if len(parts) != 0 {
 				t.Fatal("distant ridge has subpixel foliage")
 			}
 			continue
 		}
-		stride := m.Format.Floats()
-		if len(m.Indices) == 0 || len(m.Vertices)%(2*sprayVertices*stride) != 0 || len(m.Indices) != len(m.Vertices)/(stride*sprayVertices)*24 {
-			t.Fatal("missing or incomplete forest", i)
+		wood, leaves, grass, triangles := 0, 0, 0, 0
+		for _, m := range parts {
+			stride := m.Format.Floats()
+			if len(m.Indices) == 0 || len(m.Vertices) == 0 || len(m.Vertices)%stride != 0 || len(m.Indices)%3 != 0 {
+				t.Fatal("missing or incomplete forest", i)
+			}
+			for _, idx := range m.Indices {
+				if int(idx) >= len(m.Vertices)/stride {
+					t.Fatal("invalid forest triangle", i, idx)
+				}
+			}
+			triangles += len(m.Indices) / 3
+			x0, z0 := m.Vertices[0], m.Vertices[2]
+			x1, z1 := x0, z0
+			for j := 0; j < len(m.Vertices); j += stride {
+				v := m.Vertices[j:]
+				x0, x1 = min(x0, v[0]), max(x1, v[0])
+				z0, z1 = min(z0, v[2]), max(z1, v[2])
+				n, tangent := vec(v[3:6]), vec(v[8:11])
+				if !(mgl32.Abs(n.Len()-1) < 1e-4 && mgl32.Abs(tangent.Len()-1) < 1e-4 && mgl32.Abs(n.Dot(tangent)) < 1e-4) {
+					t.Fatal("invalid frame", i, n, tangent)
+				}
+				switch {
+				case v[7] >= 0 && v[7] < 1.0/32:
+					wood++
+				case v[7] >= leafBase*.5 && v[7] <= .5 && v[6] >= 0 && v[6] <= 1:
+					grass++
+					if v[7] == leafBase*.5 && v[1] > a.heightAt(v[0], v[2]+coastZ) {
+						t.Fatal("grass above ground", v[:3])
+					}
+				case v[7] >= .5+leafBase*.5 && v[7] <= 1 && v[6] >= 0 && v[6] <= 1:
+					leaves++
+				default:
+					t.Fatal("invalid forest UV", v[6:8])
+				}
+			}
+			// Permit crowns to extend beyond their roots' cell, but
+			// keep the bounds small enough to cull opposite slopes.
+			if max(x1-x0, z1-z0) > groveCellSize+8 {
+				t.Fatal("oversized grove", i, x1-x0, z1-z0)
+			}
 		}
-		// Each pair of crossed sprays has a common root, slightly sunk
-		// into the same shelf that controls the shore foam.
-		for k := 0; k < len(m.Vertices); k += 2 * sprayVertices * stride {
-			v := m.Vertices[k:]
-			root := vec(v[stride : stride+3])
-			other := (sprayVertices + 1) * stride
-			if vec(v[other:other+3]) != root || v[stride+7] != 0 || v[7*stride+1] <= v[6*stride+1] || v[7*stride+1] <= v[8*stride+1] {
-				t.Fatal("split crown or flat canopy", root)
+		if a.acrossBay() && grass > 0 || !a.acrossBay() && grass == 0 {
+			t.Fatal("unexpected ground cover layer", i, grass)
+		}
+		var counts [3]int
+		check := func(species int) func(vec, float32) {
+			return func(root vec, h float32) {
+				counts[species]++
+				x, z := root[0], root[2]+coastZ
+				if x >= -36 && x < -18 && z >= 4 && z < 22 {
+					west[species]++
+				}
+				if x > -21 && x < 21 && z > 18 && z < 48 {
+					t.Fatal("plant in the square", root)
+				}
+				if h <= 0 || root[1] <= seaLevel || mgl32.Abs(root[1]+.15-s.seabed(x, z)) > .002 {
+					t.Fatal("submerged or floating plant", root)
+				}
+				if (x-16.8)*(x-16.8)+(z+56.2)*(z+56.2) < 10 {
+					t.Fatal("plant in lighthouse clearing", root)
+				}
 			}
-			x, z := root[0], root[2]+coastZ
-			if root[1] <= seaLevel || mgl32.Abs(root[1]+.14-s.seabed(x, z)) > .002 {
-				t.Fatal("submerged or floating crown", root)
+		}
+		a.plantSites(check(0), check(1), check(2))
+		if wood == 0 || leaves == 0 || min(counts[0], counts[1], counts[2]) == 0 {
+			t.Fatal("missing growth layer", i, counts)
+		}
+		t.Logf("shelf %d: birches %d, firs %d, shrubs %d, triangles %d, cells %d, grass clumps %d", i, counts[0], counts[1], counts[2], triangles, len(parts), grass/12)
+		total += triangles
+	}
+	// Keep the 18 m square behind the ice cream cart layered, with
+	// a denser understory than the original 99 widely spaced bushes.
+	t.Logf("west slope (18 m x 18 m): %d birches, %d firs, %d shrubs", west[0], west[1], west[2])
+	if west[0] < 3 || west[1] < 14 || west[2] < 135 {
+		t.Fatal("sparse growth behind the promenade", west)
+	}
+	t.Logf("forest triangles %d", total)
+	if total > 180000 {
+		t.Fatalf("forest triangle budget exceeded: %d", total)
+	}
+}
+
+func TestGroveTexture(t *testing.T) {
+	n, p := grovePixels()
+	if len(p) != n*n*4 {
+		t.Fatal("truncated grove texture")
+	}
+	tile := n / 2
+	var solid [4]int
+	for y := range n {
+		for x := range n {
+			a := p[(y*n+x)*4+3]
+			if y < tile/16 && a != 255 {
+				t.Fatal("transparent trunk")
 			}
-			if (x-16.8)*(x-16.8)+(z+56.2)*(z+56.2) < 3.59 {
-				t.Fatal("crown inside lighthouse clearing", root)
+			if y < tile/16 || a == 0 {
+				continue
 			}
+			i, j := x%tile, y%tile
+			if i == 0 || i == tile-1 || j < int(float32(tile)*leafBase) || j == tile-1 {
+				t.Fatal("clipped silhouette", x, y)
+			}
+			solid[(y/tile)*2+x/tile]++
+		}
+	}
+	t.Logf("coverage in each tile: %v", solid)
+	for _, count := range solid {
+		if count < tile*tile/7 || count > tile*tile*3/4 {
+			t.Fatal("unexpected plant coverage", count)
 		}
 	}
 }
@@ -94,14 +187,14 @@ func TestPromenadeMeshes(t *testing.T) {
 		bougainvillea(), ribbonPlant(), pothos(), hangingPothos(), monstera(), terracottaPot(false), terracottaPot(true),
 		trunk, rim, line, palmBed(), fallenLeaves(), fernSpray(), lineCoil(), coastalRock(), mastPennant(), sailcloth(mainCut), sailcloth(jibCut),
 		hullMesh(), hullTrim(), boatDeck(), cabinRoof(),
-		lanternGuard(), bentwood(), awningCanvas(0), awningCanvas(1), shopGables(), ridgeTiles(),
-		chapelDoors(), doorPulls(), portalStone(), strelitzia(),
+		lanternGuard(), bentwood(), awningCanvas(0), awningCanvas(1), shopGables(), ridgeTiles(), eaveTiles(), chapelPlinth(), chapelFrieze(),
+		doorMouldings(), portalMetal(), portalStone(), strelitzia(),
+		windowStone(), shutterRails(), stoneCorner(), stringCourse(), roofPediment(), atticVent(), galleryTimber(), upperLintel(), wallHook(), glazedPanel(18, 12),
 		towerBell(), belfryArch(), towerCap(), stairStone(), stairRisers(), stairRail(),
-		marketApple(), kerbStone(), stormGrate(), shutterSlats(),
+		kerbStone(), stormGrate(), shutterSlats(),
 		curtains(true), curtains(false), ironwork(), trough(), windowSash(),
 		doorCasing(), panelDoor(), doorBeads(), fanlightArch(), fanlightBars(),
-		threshold(), frostedFanlight(), displayFrame(), displaySill(), displayCorners(),
-		bouquet(0), bouquet(1), bouquet(2), flowerPail(), scoredBread(true), scoredBread(false),
+		threshold(), frostedFanlight(), displayFrame(true), displayFrame(false), displaySill(), displayCorners(),
 	} {
 		stride := m.Format.Floats()
 		if len(m.Indices) == 0 || len(m.Indices)%3 != 0 || len(m.Vertices)%stride != 0 {
@@ -172,7 +265,7 @@ func TestQuayRopes(t *testing.T) {
 func TestBoatWaterline(t *testing.T) {
 	var h harbor
 	h.waterfront()
-	boats := h.fleet(gfx.Wind{Seconds: 3})
+	boats := h.fleet(weather.Wind{Seconds: 3})
 	for _, b := range boats {
 		edge := func(axis vec, d float32) float32 {
 			p := b.center.Add(axis.Mul(d))
@@ -200,7 +293,7 @@ func TestBoatWaterline(t *testing.T) {
 }
 
 func TestStreetDetail(t *testing.T) {
-	for _, m := range []*gfx.MeshData{bougainvillea(), ribbonPlant(), pothos(), hangingPothos(), monstera(), windowSash(), kerbStone(), stormGrate(), treeSurround(), palmBed(), fallenLeaves(), trough(), curtains(false), curtains(true), bouquet(0), bouquet(1), bouquet(2), scoredBread(true), scoredBread(false)} {
+	for _, m := range []*gfx.MeshData{bougainvillea(), ribbonPlant(), pothos(), hangingPothos(), monstera(), windowSash(), kerbStone(), stormGrate(), treeSurround(), palmBed(), fallenLeaves(), trough(), curtains(false), curtains(true)} {
 		if len(m.LODs) != 1 {
 			t.Fatal("missing distant mesh", m.Label)
 		}

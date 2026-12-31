@@ -17,10 +17,18 @@ type captureProfile struct {
 	intervals  []time.Duration
 	slowStages [3]time.Duration
 	slowCount  int
+	slow       [16]slowInterval
 	samples    []render.PassSample
 	extract    time.Duration
 	readback   time.Duration
 	maps       render.ShadowCacheStats
+}
+
+// Keep the first missed deadlines without allocating or writing logs on
+// the render path. Aggregate timings still cover all measured intervals.
+type slowInterval struct {
+	index  int
+	stages [3]time.Duration
 }
 
 func (p *captureProfile) record(extract time.Duration, passes []render.PassSample) {
@@ -99,6 +107,10 @@ func (p *captureProfile) presentReport(out io.Writer) {
 		fmt.Fprintf(out, "First second max %.2f ms over %d intervals\n", float64(slices.Max(p.intervals[:cut]))/1e6, cut)
 	}
 	if p.slowCount > 0 {
+		for _, v := range p.slow[:min(p.slowCount, len(p.slow))] {
+			fmt.Fprintf(out, "Over 60 Hz budget #%d %.3f ms, through acquisition %.3f ms, draw including limiter %.3f ms, present and events %.3f ms\n",
+				v.index, float64(p.intervals[v.index-1])/1e6, float64(v.stages[0])/1e6, float64(v.stages[1])/1e6, float64(v.stages[2])/1e6)
+		}
 		ms := func(i int) float64 { return float64(p.slowStages[i]) / 1e6 / float64(p.slowCount) }
 		fmt.Fprintf(out, "Slow intervals measured %d, mean through acquisition %.2f ms, draw including limiter %.2f ms, present and events %.2f ms\n", p.slowCount, ms(0), ms(1), ms(2))
 	}
@@ -136,11 +148,16 @@ func (s *harbor) observePresent(stats window.Stats) {
 	if !s.lastFrame.IsZero() {
 		d := now.Sub(s.lastFrame)
 		s.surface.intervals = append(s.surface.intervals, d)
-		if d > 25*time.Millisecond && !stats.LastAcquire.Before(s.lastFrame) && !stats.LastDraw.Before(stats.LastAcquire) && !now.Before(stats.LastDraw) {
-			s.surface.slowStages[0] += stats.LastAcquire.Sub(s.lastFrame)
-			s.surface.slowStages[1] += stats.LastDraw.Sub(stats.LastAcquire)
-			s.surface.slowStages[2] += now.Sub(stats.LastDraw)
-			s.surface.slowCount++
+		if d > time.Second/60 && !stats.LastAcquire.Before(s.lastFrame) && !stats.LastDraw.Before(stats.LastAcquire) && !now.Before(stats.LastDraw) {
+			p := &s.surface
+			stages := [3]time.Duration{stats.LastAcquire.Sub(s.lastFrame), stats.LastDraw.Sub(stats.LastAcquire), now.Sub(stats.LastDraw)}
+			for i, elapsed := range stages {
+				p.slowStages[i] += elapsed
+			}
+			if p.slowCount < len(p.slow) {
+				p.slow[p.slowCount] = slowInterval{len(p.intervals), stages}
+			}
+			p.slowCount++
 		}
 	}
 	s.lastFrame = now

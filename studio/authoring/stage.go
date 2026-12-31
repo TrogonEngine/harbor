@@ -14,7 +14,7 @@ import (
 	"github.com/trogonengine/trogon/core/contracts/gfx"
 	"github.com/trogonengine/trogon/core/contracts/world"
 	"github.com/trogonengine/trogon/core/gameplay"
-	store "github.com/trogonengine/trogon/core/world"
+	"github.com/trogonengine/trogon/core/store"
 	"github.com/trogonengine/trogon/editor/document"
 	"github.com/trogonengine/trogon/editor/extension"
 	"github.com/trogonengine/trogon/editor/project"
@@ -72,7 +72,7 @@ func Pages() []module.Page {
 			choice("radius", "Stream radius", "cells", 3, 1, 2, 3, 4, 5, 6),
 			choice("density", "Shore vegetation", "%", 69, 0, 15, 30, 50, 69, 85, 100),
 			choice("ripples", "GPU wake ripples (Vulkan)", "", false, false, true),
-			choice("reflection", "Planar reflection", "px", 1024, 256, 512, 1024, 2048),
+			choice("reflection", "Planar reflection", "px", 1024, 256, 512, 1024, 1536, 2048),
 			choice("buildings", "Reflect street in water", "", false, false, true),
 		}},
 		{ID: "harbor.shot", Label: "Harbor · Camera and quality", ApplyAt: "Play and export", Fields: []module.Field{
@@ -202,7 +202,7 @@ func (target Target) Compile(root, scene, profile string) (out []byte, err error
 	if err != nil {
 		return nil, err
 	}
-	app := core.NewApp(store.New(), gameplay.Plugin{}, stageLights{})
+	app := core.NewApp(store.NewPlugin(), gameplay.Plugin{}, stageLights{})
 	if err = app.Start(); err != nil {
 		return nil, err
 	}

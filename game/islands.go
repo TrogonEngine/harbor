@@ -2,7 +2,6 @@ package game
 
 import (
 	"math"
-	"math/rand/v2"
 
 	"github.com/trogonengine/trogon/core/contracts/gfx"
 	"github.com/trogonengine/trogon/render"
@@ -79,6 +78,8 @@ func (s *harbor) islands() []*gfx.MeshData {
 			for i := range cols {
 				wx, wz := x+float32(i)*step, z+float32(j)*step
 				h := ridgeHeight(wx, wz, peaks)
+				h = highGround(wx, wz, h)
+				h = promenadeBank(wx, wz, villageBank(wx, wz, h))
 				if s.stage != nil {
 					for _, b := range s.stage.Sculpt {
 						h += b.Height(wx, wz)
@@ -169,8 +170,14 @@ func (a shelf) mesh(m *gfx.MeshData) {
 			// directional highlights for the moving sun and the normal map.
 			vein := ease(.45 + 1.65*seam + .52*granite)
 			stone := blend(vec{.127, .143, .154}, vec{.29, .226, .175}, vein).Mul(.87 + .13*grain + .23*patch + .16*granite)
-			canopy := vec{.033, .078, .049}.Add(vec{.018, .03, .008}.Mul(patch)).Mul(.92 + .35*grain)
+			dry := ease(.28 + .67*coastNoise(x*.21+8, z*.16) + .44*patch + .38*grain)
+			canopy := blend(vec{.029, .064, .039}, vec{.112, .10, .039}, dry).Mul(.91 + .24*patch + .25*grain)
 			c := stone.Mul(1 - green).Add(canopy.Mul(green))
+			// Litter sits in the shade of the rosettes and large leaves.
+			if y > .04 {
+				cover := 1 - understoryCover(x, z)
+				c = blend(c, vec{.049, .054, .021}.Mul(1+.36*grain), cover*.67)
+			}
 			// Screen the sky in gullies at two scales.
 			for _, r := range []int{1, span} {
 				cover := (a.heights[k-r] + a.heights[k+r] + a.heights[k-r*w] + a.heights[k+r*w] - 4*y) / (4 * float32(r) * a.step)
@@ -191,82 +198,39 @@ func (a shelf) mesh(m *gfx.MeshData) {
 // same breaks in the cliffs. Leave a strip of bare rock above the tide.
 func coverFraction(x, y, z, up float32) float32 {
 	density := up - .53 + .15*coastNoise(x*.65, z*.56) + .22*coastNoise(x*.17, z*.19)
+	// Moist rock shelves support clumps of shrubs even above the steep
+	// granite breaks. The bare tidal band and vertical walls stay exposed.
+	density += .115 * ease((y-1.2)/3.1)
+	// Runoff collects in narrow folds above the village. Vary the
+	// strips with height so growth breaks up the exposed cliff faces.
+	if y > 6 {
+		fold := coastNoise(x*.31+.04*y, z*.26-.085*y) + .33*coastNoise(x*.78, y*.55)
+		density += .245 * ease((y-6)/5) * ease(.53+1.14*fold)
+	}
 	return ease(.48+4*density) * ease((y+.2)*2.1)
 }
 
-// Two bent, intersecting leaf sprays per crown. A shared centre column
-// rounds the canopy and the root stays fixed as the wind moves its tips.
-const sprayVertices = 9
-
-func (a shelf) forest() *gfx.MeshData {
-	m := &gfx.MeshData{Label: "coastal forest", Format: gfx.MeshPosNormalUVTangentUV1Color}
-	if a.step > .3 {
-		return m
+// Use the same height samples for breaking waves and for anchoring
+// both sides of a grass clump, including on the inclined shore.
+func (a shelf) heightAt(x, z float32) float32 {
+	if z < a.z || x < a.x {
+		return -8
 	}
-	rng := rand.New(rand.NewPCG(392, uint64(a.cols)))
-	const span = 5
-	for j := span; j < a.rows-2*span; j += span {
-		for i := span; i < a.cols-2*span; i += span {
-			col, row := i+rng.IntN(span), j+rng.IntN(span)
-			x, z := a.x+float32(col)*a.step, a.z+float32(row)*a.step
-			k := row*a.cols + col
-			y := a.heights[k]
-			if y < -.12 || (x-16.8)*(x-16.8)+(z+56.2)*(z+56.2) < 3.6 {
-				continue
-			}
-			dx := a.heights[k-span] - a.heights[k+span]
-			dz := a.heights[k-span*a.cols] - a.heights[k+span*a.cols]
-			n := vec{dx, 2 * a.step * span, dz}.Normalize()
-			cover := coverFraction(x, y, z, n[1])
-			if rng.Float32() >= .92*cover {
-				continue
-			}
-			h := (.57 + .83*rng.Float32()) * (.47 + .49*cover + .18*coastNoise(x*.43, z*.58))
-			width := h * (1.09 + .68*rng.Float32())
-			warm := rng.Float32()
-			grove := coastNoise(x*.26, z*.27)
-			tint := vec{.37 + .39*warm, .49 + .21*warm, .69 - .21*warm}.Mul((.39 + .61*a.sky[k]) * (.92 + .25*grove))
-			angle := rng.Float64()*math.Pi/2 - math.Pi/4
-			for b := range 2 {
-				sn, cs := math.Sincos(angle + float64(b)*math.Pi/2)
-				t := vec{float32(cs), 0, float32(sn)}
-				side := vec{-t[2], 0, t[0]}
-				tip := h * (.86 + .29*rng.Float32())
-				start := uint32(len(m.Vertices) / gfx.MeshExtraVertexFloats)
-				for q := range sprayVertices {
-					u, v := float32(q%3)*.5, float32(q/3)*.5
-					edge := 2*u - 1
-					arch := 1 - edge*edge
-					lift := tip * v * (.83 + .17*arch + edge*(warm-.5)*.21)
-					p := vec{x, y - .14 + lift, z - coastZ}.Add(t.Mul(edge * width * (.36 + .16*v)))
-					p = p.Add(side.Mul(tip * v * (.11 + .48*arch*(1.35-v))))
-					normal := side.Mul(.72).Add(t.Mul(edge * .85)).Add(vec{0, .14 + v*1.16, 0}).Normalize()
-					tangent := t.Sub(normal.Mul(normal.Dot(t))).Normalize()
-					c := tint.Mul((.23 + v*.83) * (.80 + .2*arch))
-					m.Vertices = append(m.Vertices, p[0], p[1], p[2], normal[0], normal[1], normal[2], u, v, tangent[0], tangent[1], tangent[2], 1, 0, 0, c[0], c[1], c[2], 1)
-					if q%3 != 0 && q >= 3 {
-						end := start + uint32(q)
-						m.Indices = append(m.Indices, end-4, end-3, end-1, end-1, end-3, end)
-					}
-				}
-			}
-		}
+	v, u := (z-a.z)/a.step, (x-a.x)/a.step
+	if u >= float32(a.cols-1) || v >= float32(a.rows-1) {
+		return -8
 	}
-	return m
+	i, j := int(u), int(v)
+	u -= float32(i)
+	v -= float32(j)
+	row := a.heights[i+j*a.cols:]
+	return (1-v)*((1-u)*row[0]+u*row[1]) + v*((1-u)*row[a.cols]+u*row[a.cols+1])
 }
 
 func (s *harbor) seabed(x, z float32) float32 {
 	bed := float32(-8)
-	for _, a := range s.shelves {
-		u, v := (x-a.x)/a.step, (z-a.z)/a.step
-		if u < 0 || v < 0 || u >= float32(a.cols-1) || v >= float32(a.rows-1) {
-			continue
-		}
-		i, j := int(u), int(v)
-		u -= float32(i)
-		v -= float32(j)
-		row := a.heights[i+j*a.cols:]
-		bed = max(bed, (1-v)*((1-u)*row[0]+u*row[1])+v*((1-u)*row[a.cols]+u*row[a.cols+1]))
+	for i := range s.shelves {
+		bed = max(bed, s.shelves[i].heightAt(x, z))
 	}
 	return bed
 }
