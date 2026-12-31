@@ -262,6 +262,8 @@ Run `go test -tags=trogon_build_steam ./game` to exercise the scene tests with p
 
 ## Automatic walks
 
+For a repeatable timing run, add `-sea-seed 0 -duration 10s` to a windowed walk. The optional `-gc-window 12s` defers percentage-based garbage collection once, after Vulkan finishes preparing the lighting. The Go runtime can still collect under memory pressure. The temporary soft limit is the smaller of the existing limit and current Go memory use plus 256 MiB. The original settings return on timeout or shutdown. The default is off, the maximum duration is 30 seconds, and file captures do not support this option.
+
 Use `-autowalk` to follow a capture route once in the live window. The player moves at 60 simulation ticks per second. The camera also samples the path between ticks when the display runs faster. The same shop triggers and plant contacts apply as on foot. Take over at any point with **WASD** or the arrow keys. **1**, **2**, **B**, **C**, **E**, **F**, **I**, **K**, **M**, **O**, **Q**, **U**, **V**, **X**, **Y** and **Z** stop the walk and switch cameras. **R** returns to the start. At the end of a route you can keep exploring.
 
 | Run from the workspace root | Route |
@@ -277,6 +279,29 @@ Use `-autowalk` to follow a capture route once in the live window. The player mo
 | `go run ./harbor -autowalk -view ferns -calm -dry -hour 9` | Brush past the first planter and step back over 6 seconds. |
 
 Add `-duration 19s` to the market command to close the window after the walk and print presentation timings. The timer starts with the first submitted scene. For PNG and video output, omit `-autowalk`. Captures already use the route selected by `-view` and set its length with `-frames`.
+
+### Frame reports
+
+To record every interval after lighting warm-up, run this command from the Harbor repository.
+
+```sh
+go run . -view delivery -autowalk -dry -hour 13.7 -sea-seed 0 -duration 10s \
+  -width 1920 -aa taa -adaptive=false -gpu-culling shadows -walk-report delivery.json
+```
+
+Choose a new filename for each run. The report includes time spent acquiring, drawing and presenting, the camera position, the longest streak above 16.67 ms and the total time over budget. The first second counts. Use `-walk-cpu-profile delivery.pprof` in a separate run in place of the report.
+
+With a renderer that exposes the submission probe, add `-walk-trace host` or `-walk-trace gpu` to the report command. The host trace includes thread CPU time and runnable wait on Linux when available. The GPU trace collects pass timings and can affect frame pacing. Use runs without tracing to compare FPS.
+
+In a walk report, `Frame` counts extracted frames and `Trace.Packet` is the engine frame ID. If an update reuses the previous packet, the interval still counts toward FPS. The reused presentation has no new extraction trace, and ambiguous GPU samples are omitted. The next extraction resumes tracing with its own packet ID.
+
+## GPU visibility
+
+Use `-gpu-culling shadows` to compact large batches of shadow casters on the GPU and issue indirect draws. Small draws and devices without the required compute support keep their usual path. This experiment defaults to `off` because the additional dispatches increased frame times on the delivery route.
+
+Use `-gpu-culling off` as the control for the same walk. The other modes are `camera` for adaptive camera visibility and `both` for camera and shadow visibility. Camera LOD changes can invalidate cached shadow pages. Keep the view, light, resolution, frame cap and duration identical when comparing modes. These switches leave light clusters, water, shadow resolution and antialiasing alone.
+
+Timed walks and profiled captures report GPU work without reading counters back from the device. Each candidate-layer pair represents one shadow caster submitted for testing against one layer. The count includes objects rejected by the shader.
 
 ## Time of day
 

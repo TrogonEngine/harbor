@@ -131,6 +131,7 @@ type harbor struct {
 	frameErr                                                       error
 	frames                                                         int
 	duration                                                       time.Duration
+	gcWindow                                                       gcWindow
 	auto                                                           autoWalk
 	nursery                                                        [6]gfx.MeshID
 	garden                                                         courtyard
@@ -403,6 +404,9 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 		}
 	}
 	eye, view := s.cameraView(eye, forward)
+	if report := s.surface.walk; report != nil && target == gfx.TargetSurface {
+		report.eye = eye
+	}
 	if s.enhanced {
 		if err := s.trikePages.update(eye, target == gfx.TargetOffscreen); err != nil {
 			return err
