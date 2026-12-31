@@ -832,6 +832,10 @@ func Run() error {
 		if *walkTrace != "" {
 			s.surface.walk.TraceMode = *walkTrace
 			s.surface.walk.trace = &walkTraceState{gpu: *walkTrace == "gpu", rows: make([]walkTiming, 0, cap(s.surface.walk.Intervals))}
+			if observer, ok := any(win).(drawLimiterProbe); ok {
+				observer.SetDrawLimiterProbe(s.surface.walk.trace.limit)
+				defer observer.SetDrawLimiterProbe(nil)
+			}
 		}
 		defer s.surface.walk.stop()
 	}

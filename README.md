@@ -295,6 +295,10 @@ With a renderer that exposes the submission probe, add `-walk-trace host` or `-w
 
 In a walk report, `Frame` counts extracted frames and `Trace.Packet` is the engine frame ID. If an update reuses the previous packet, the interval still counts toward FPS. The reused presentation has no new extraction trace, and ambiguous GPU samples are omitted. The next extraction resumes tracing with its own packet ID.
 
+On shutdown a final draw can replay the last packet after the last presentation was already observed. The report keeps the original CPU timestamps only if the recorded draw finished before that replay. In that case `Trace.Replayed` is true and the GPU result stays unset.
+
+With a window plugin that supports the draw limiter probe, `Trace.LimiterValid` indicates that the wait was measured. `Trace.LimiterNS` is part of `Trace.AfterSubmitNS` and includes time descheduled inside the frame limiter. Subtract it to inspect the rest of the post-submission callback. A missing measurement is different from a measured zero.
+
 ## GPU visibility
 
 Use `-gpu-culling shadows` to compact large batches of shadow casters on the GPU and issue indirect draws. Small draws and devices without the required compute support keep their usual path. This experiment defaults to `off` because the additional dispatches increased frame times on the delivery route.
