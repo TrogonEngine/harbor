@@ -654,6 +654,11 @@ func Run() error {
 	if err != nil {
 		return err
 	}
+	closeArt, err := prepareArtwork(*checkStage)
+	if err != nil {
+		return err
+	}
+	defer closeArt()
 	if *checkStage {
 		if stage == nil {
 			return fmt.Errorf("no stage specified or packaged")

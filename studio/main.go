@@ -42,6 +42,7 @@ func moduleDir(name string) (string, error) {
 func run() error {
 	var cfg studio.Config
 	var build playerBuild
+	flag.BoolVar(&build.steam, "steam", false, "export Steam ZIPs with external art packs for SteamPipe")
 	flag.StringVar(&build.source, "game", "", "trusted Harbor source directory (default from Go workspace)")
 	flag.StringVar(&build.packager, "packager", "", "trusted desktop.py path for ZIP exports (default from Go workspace)")
 	flag.StringVar(&build.target, "target", runtime.GOOS+"-"+runtime.GOARCH, "platform settings for Play and export, and desktop ZIP target")
