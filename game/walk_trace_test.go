@@ -109,3 +109,61 @@ func TestWalkTraceReusedPacket(t *testing.T) {
 		t.Fatal("matched the extraction counter instead of the packet ID")
 	}
 }
+
+func TestWalkTraceFinalDraw(t *testing.T) {
+	var state walkTraceState
+	defer state.stop()
+	submit := func() {
+		for _, phase := range walkPhases {
+			state.probe(11, phase)
+		}
+	}
+	state.beginExtract(9, 11)
+	state.endExtract()
+	submit()
+	end := state.marks[3].at
+	state.limit(end, end)
+	submit()
+	// Place the replay after the original draw deterministically, even
+	// on platforms with coarse wall clocks.
+	state.replay = end.Add(5 * time.Millisecond)
+	state.limit(state.replay, state.replay.Add(time.Second))
+	got := state.take(9, end.Add(time.Millisecond))
+	if got == nil || !got.Replayed || !got.LimiterValid || got.LimiterNS != 0 || got.AfterSubmitNS != 1e6 {
+		t.Fatalf("lost final presentation before replay: %+v", got)
+	}
+	state.gpu = true
+	state.samples = []render.TimedFrame{{Frame: 11, GPU: 8}}
+	state.attachGPU([]walkInterval{{Frame: 9, Trace: got}})
+	if got.GPU != nil {
+		t.Fatal("assigned an ambiguous GPU result")
+	}
+	state.beginExtract(9, 11)
+	state.endExtract()
+	submit()
+	submit()
+	if state.take(9, state.replay) != nil {
+		t.Fatal("attributed the original packet to a later replay")
+	}
+}
+
+func TestWalkTraceLimiter(t *testing.T) {
+	var state walkTraceState
+	defer state.stop()
+	for _, tc := range []struct {
+		start, end time.Duration
+		valid      bool
+	}{{3, 7, true}, {-2, 3, false}, {3, 1, false}, {2, 11, false}} {
+		state.beginExtract(8, 11)
+		state.endExtract()
+		for _, phase := range walkPhases {
+			state.probe(11, phase)
+		}
+		at := state.marks[3].at
+		state.limit(at.Add(tc.start), at.Add(tc.end))
+		got := state.take(8, at.Add(10))
+		if got == nil || got.LimiterValid != tc.valid || (tc.valid && got.LimiterNS != 4) || got.AfterSubmitNS != 10 {
+			t.Fatalf("limit %+v: got %+v", tc, got)
+		}
+	}
+}

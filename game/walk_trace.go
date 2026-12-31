@@ -45,7 +45,16 @@ type walkTiming struct {
 	Extract, Throttle, Encode, Submit walkSpan
 	// The remaining callback includes any pre-present pacing.
 	AfterSubmitNS int64
-	GPU           *walkPassTimes `json:",omitempty"`
+	// LimiterNS is the measured portion inside AfterSubmitNS, including
+	// any time descheduled while waiting for the frame deadline.
+	LimiterValid bool
+	LimiterNS    int64
+	Replayed     bool           `json:",omitempty"`
+	GPU          *walkPassTimes `json:",omitempty"`
+}
+
+type drawLimiterProbe interface {
+	SetDrawLimiterProbe(func(start, end time.Time))
 }
 
 type submissionProbe interface {
@@ -53,16 +62,17 @@ type submissionProbe interface {
 }
 
 type walkTraceState struct {
-	gpu                      bool
-	renderer                 *render.Renderer
-	samples                  []render.TimedFrame
-	gameThread, renderThread walkThread
-	extract                  [2]walkClock
-	marks                    [4]walkClock
-	next                     int
-	frame                    int
-	packet                   uint64
-	rows                     []walkTiming
+	gpu                          bool
+	renderer                     *render.Renderer
+	samples                      []render.TimedFrame
+	gameThread, renderThread     walkThread
+	extract                      [2]walkClock
+	marks                        [4]walkClock
+	replay, limitStart, limitEnd time.Time
+	next                         int
+	frame                        int
+	packet                       uint64
+	rows                         []walkTiming
 }
 
 func (t *walkTraceState) start(r *render.Renderer) error {
@@ -98,6 +108,7 @@ func (t *walkTraceState) beginExtract(frame int, packet uint64) {
 	// A tickless update may reuse the front packet. The engine clock
 	// advances on that update even though the extraction count does not.
 	t.frame, t.packet, t.next = frame, packet, 0
+	t.replay, t.limitStart, t.limitEnd = time.Time{}, time.Time{}, time.Time{}
 	t.extract[0] = t.gameThread.sample()
 }
 func (t *walkTraceState) endExtract() { t.extract[1] = t.gameThread.sample() }
@@ -105,6 +116,17 @@ func (t *walkTraceState) endExtract() { t.extract[1] = t.gameThread.sample() }
 var walkPhases = [...]string{"throttle", "encode", "submit", "submitted"}
 
 func (t *walkTraceState) probe(frame uint64, phase string) {
+	// The window can submit the previous packet once more after its last
+	// update requests shutdown. Keep the completed timestamps until we
+	// can match them against the draw time of the actual presentation.
+	if t.frame != 0 && frame == t.packet && t.next == len(t.marks) {
+		if t.replay.IsZero() && phase == walkPhases[0] {
+			t.replay = time.Now()
+		}
+		if !t.replay.IsZero() {
+			return
+		}
+	}
 	if t.frame == 0 || frame != t.packet || t.next >= len(t.marks) || walkPhases[t.next] != phase {
 		t.frame = 0
 		return
@@ -113,14 +135,28 @@ func (t *walkTraceState) probe(frame uint64, phase string) {
 	t.next++
 }
 
+func (t *walkTraceState) limit(start, end time.Time) {
+	if t.frame != 0 && t.next == len(t.marks) && t.replay.IsZero() {
+		t.limitStart, t.limitEnd = start, end
+	}
+}
+
 func (t *walkTraceState) take(frame int, drawn time.Time) *walkTiming {
 	if frame <= 0 || t.frame != frame || t.next != len(t.marks) {
 		return nil
 	}
 	t.frame = 0
 	m := &t.marks
-	v := walkTiming{Packet: t.packet, Extract: between(t.extract[0], t.extract[1]), Throttle: between(m[0], m[1]),
+	if drawn.Before(m[3].at) || (!t.replay.IsZero() && !drawn.Before(t.replay)) {
+		return nil
+	}
+	v := walkTiming{Packet: t.packet, Replayed: !t.replay.IsZero(),
+		Extract: between(t.extract[0], t.extract[1]), Throttle: between(m[0], m[1]),
 		Encode: between(m[1], m[2]), Submit: between(m[2], m[3]), AfterSubmitNS: drawn.Sub(m[3].at).Nanoseconds()}
+	if !t.limitStart.Before(m[3].at) && !t.limitEnd.Before(t.limitStart) && !t.limitEnd.After(drawn) {
+		v.LimiterValid = true
+		v.LimiterNS = t.limitEnd.Sub(t.limitStart).Nanoseconds()
+	}
 	t.rows = append(t.rows, v)
 	return &t.rows[len(t.rows)-1]
 }
@@ -162,7 +198,7 @@ func (t *walkTraceState) attachGPU(rows []walkInterval) {
 		if row.Trace != nil {
 			// Even a single result may be ambiguous if the other
 			// submission for a reused packet is still in flight.
-			if i+1 < len(rows) && rows[i+1].Frame == row.Frame {
+			if row.Trace.Replayed || (i+1 < len(rows) && rows[i+1].Frame == row.Frame) {
 				continue
 			}
 			row.Trace.GPU = timings[row.Trace.Packet]
