@@ -60,12 +60,25 @@ func (s *harbor) loadUnderstory(r *render.Renderer) error {
 	}{
 		{"guaimbe", guaimbeSites[:], vec{.14, .21, .063}},
 		{"bromelia", bromeliaSites[:], vec{.19, .13, .042}},
+		{"leque", beachFans, vec{.15, .2, .073}},
+		{"clusia", beachClusia, vec{.13, .17, .048}},
+		{"salsa", beachVines, vec{.18, .22, .078}},
 	} {
 		model, err := hillsideModel(r, plant.name, plant.scatter)
 		if err != nil {
 			return err
 		}
 		s.plantUnderstory(model, plant.sites)
+		switch plant.name {
+		case "guaimbe":
+			s.plantUnderstory(model, beachGuaimbe)
+		case "bromelia":
+			s.plantUnderstory(model, beachBromeliads)
+		}
+	}
+	if s.garden.maranta.mesh != 0 && s.garden.heliconia.mesh != 0 {
+		s.plantUnderstory(s.garden.maranta, beachMaranta)
+		s.plantUnderstory(s.garden.heliconia, beachHeliconia)
 	}
 	granite, err := hillsideModel(r, "granito", vec{})
 	if err != nil {
@@ -134,6 +147,10 @@ func (s *harbor) plantUnderstory(model treeModel, sites []understorySite) {
 			Mul4(mgl32.Translate3D(-model.base[0], -model.base[1], -model.base[2]))
 		tone := float32(math.Sin(float64(p.z*4.27 + p.x*1.79)))
 		tint := vec{.91 + .17*tone, .96 + .058*tone, .88 - .11*tone}
+		if p.z < 0 {
+			// Open shade below the palms takes on the reflected sand light.
+			tint = tint.Mul(1.21)
+		}
 		s.tropical = append(s.tropical, gfx.Instance{Mesh: model.mesh, Material: model.material, Transform: tr, Color: tint.Vec4(1)})
 	}
 }

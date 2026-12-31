@@ -31,6 +31,8 @@ type storefront struct {
 }
 
 type harbor struct {
+	seaSeed                                         uint64
+	coveredBulbs, coveredLights                     []int
 	gallery                                         galleryParts
 	quayLight                                       *gfx.IrradianceVolume
 	enhanced                                        bool
@@ -82,7 +84,7 @@ type harbor struct {
 	bike                                            [bikeParts]gfx.MeshID
 	welt                                            gfx.MeshID
 	zinc, petals                                    gfx.MaterialID
-	kerb, grate, shutter                            gfx.MeshID
+	road, kerb, grate, shutter                      gfx.MeshID
 	gables, ridge, eave, frieze                     gfx.MeshID
 	sanctuary                                       chapelArt
 	mouldings, studs, casing                        gfx.MeshID
@@ -119,7 +121,9 @@ type harbor struct {
 	boats                                                          [2]mooring
 	rigs                                                           [2]rig
 	shelves                                                        []shelf
-	cliff                                                          gfx.MaterialID
+	reefBed                                                        shelf
+	surf                                                           reefSurf
+	cliff, sand                                                    gfx.MaterialID
 	awnings                                                        []vec
 	display, basket, shade                                         gfx.MeshID
 	weave, bronze, menu, porcelain                                 gfx.MaterialID
@@ -143,6 +147,11 @@ type harbor struct {
 	steps                                                          float32
 	lit                                                            int
 	dry                                                            bool
+	prints                                                         sandTracks
+	softBeach                                                      gfx.MeshID
+	softMaterial                                                   gfx.MaterialID
+	strand                                                         gfx.MeshID
+	canoe, granite, ledge, reef                                    beachProp
 	coast, groves                                                  []gfx.MeshID
 	panel, sail, jib, pennant, hull, strake, coil, line, cap       gfx.MeshID
 	deck, coachroof                                                gfx.MeshID
@@ -357,7 +366,10 @@ func (s *harbor) build(r *render.Renderer) error {
 	if r.DynamicGI().Enabled && !s.reference && !r.DynamicGI().AutoProxies {
 		s.buildBounceGeometry()
 	}
-	if err := r.PrewarmParticleLooks(rainLook); err != nil {
+	if err := r.AddParticleShader(sprayName, sprayShader); err != nil {
+		return err
+	}
+	if err := r.PrewarmParticleLooks(rainLook, sprayLook); err != nil {
 		return err
 	}
 	if err := r.PrewarmSkinnedInstances(s.objects); err != nil {
@@ -380,6 +392,7 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 	if s.frameErr != nil {
 		return s.frameErr
 	}
+	s.layTracks(p)
 	eye, forward := s.cameraPose()
 	wind := s.wind()
 	var boats fleet
@@ -402,7 +415,7 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 		p.Environment.AO = gfx.AmbientOcclusion{Horizon: true, Strength: 1.67, Radius: .54, Bias: .007}
 	}
 	p.Environment.Clouds = weather.CloudLayer{BaseHeight: 88, Thickness: 90, Density: .005, Coverage: .4, Scale: 175, Distance: 1760, Steps: 20, Offset: mgl32.Vec2{s.seconds * 1.5, 0}}
-	lane := gfx.ProbePlacement{Probe: s.probe, Position: vec{0, 1.6, 0}, BoxMin: vec{-6.46, -1, -18}, BoxMax: vec{6.46, 8, 13}, Intensity: .98}
+	lane := gfx.ProbePlacement{Probe: s.probe, Position: vec{0, 1.6 + roadLevel(0), 0}, BoxMin: vec{-6.46, -1, -18}, BoxMax: vec{6.46, 8 + highStreet, 13}, Intensity: .98}
 	base := len(p.Instances)
 	p.Environment.Irradiance = s.quayLight
 	p.GIProxies = append(p.GIProxies, s.bounce...)
@@ -491,19 +504,20 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 	}
 	if s.ocean != nil {
 		skiff := skiffAt(wind)
-		waterline := func(x, z float32) float32 {
-			d := boats.waterline(x, z)
-			if s.skiff.end > 0 {
-				// Keep the wet edge on the planks, with a much narrower
-				// band of disturbed water than on the larger sailing hulls.
-				d = min(d, 2.6*skiff.waterline(x, z))
-			}
-			return d
+		var hulls [len(boats) + 1]render.WaterlineHull
+		contacts := boats.hulls(hulls[:0])
+		if s.skiff.end > 0 {
+			contacts = append(contacts, skiff.hull())
 		}
-		if err := s.ocean.Append(p, render.OceanFrame{Refraction: s.refraction, Impacts: s.waterImpacts(boats[1]), Calm: s.windLoss(), Center: vec{0, seaLevel, -34}, Seconds: float64(s.seconds), Bed: s.seabed, Waterline: waterline, Wakes: s.voyage.wakes(boats[1].sternWake())}); err != nil {
+		if err := s.ocean.Append(p, render.OceanFrame{Refraction: s.refraction, Impacts: s.waterImpacts(boats[1]), Calm: s.windLoss(), Center: vec{0, seaLevel, -34}, Seconds: float64(s.seconds), Bed: s.waveBed, BedRevision: 1, Hulls: contacts, Wakes: s.voyage.wakes(boats[1].sternWake())}); err != nil {
 			return err
 		}
 		s.skiff.float(p, base, lights, skiff, s.ocean.HeightAt)
+		s.spray(p, eye)
+		// The same clock drives wave displacement and refracted sunlight.
+		p.Environment.Climate.WaterLevel = seaLevel
+		p.Environment.Climate.Seconds = s.seconds
+		p.Environment.Climate.Caustics = .72
 		if len(s.bounce) > 0 && s.skiff.end > 0 {
 			hull := p.Instances[base+s.skiff.first]
 			hull.Mesh, hull.Material, hull.MotionID = s.cube, 0, 0
@@ -556,10 +570,13 @@ func (s *harbor) frame(p *gfx.FramePacket, w, h uint32, target gfx.ViewTarget) e
 	return nil
 }
 func (s *harbor) rainHeight(x, z float32) float32 {
+	if mgl32.Abs(x) > 6 && z <= beachBack && len(s.shelves) > 0 {
+		return max(seaLevel, s.seabed(x, z))
+	}
 	for _, edge := range s.awnings {
 		d := mgl32.Abs(x) - mgl32.Abs(edge[0])
 		if x*edge[0] > 0 && d >= 0 && mgl32.Abs(z-edge[2]) < awningHalf {
-			return awningHeight(d) + edge[1] - awningHeight(0)
+			return walkLevel(edge[2], false) + awningHeight(d) + edge[1] - awningHeight(0)
 		}
 	}
 	ax := mgl32.Abs(x)
@@ -568,27 +585,27 @@ func (s *harbor) rainHeight(x, z float32) float32 {
 		dx, dz := x-p[0], z-p[2]
 		switch r2 := dx*dx + dz*dz; {
 		case r2 < .14*.14:
-			return 7.5
+			return 7.5 + walkLevel(p[2], false)
 		case r2 < .446*.446:
-			return p[1] + .094
+			return walkLevel(p[2], false) + (p[1] + .094)
 		case r2 <= bedRadius*bedRadius:
-			return p[1] + .158
+			return walkLevel(p[2], false) + (p[1] + .158)
 		}
 	}
 	if h := s.lemon.rain(x, z); h > 0 {
-		return h
+		return h + highStreet
 	}
 	if h := s.gelato.rain(x, z); h > 0 {
-		return h
+		return h + highStreet
 	}
 	if h := s.scooter.rain(x, z); h > 0 {
-		return h
+		return h + walkLevel(scooterZ, false)
 	}
 	if h := s.flowerStand.rain(x, z); h > 0 {
-		return h
+		return h + walkLevel(s.flowerStand.origin[2], false)
 	}
 	if h := s.cafeRain(x, z); h > 0 {
-		return h
+		return h + walkLevel(s.cafeBase[2], false)
 	}
 	if !s.bikeHidden && mgl32.Abs(x-bikeX) < .65 && mgl32.Abs(z-bikeZ) < .98 {
 		if h := bikeRain(x, z); h > 0 {
@@ -609,17 +626,17 @@ func (s *harbor) rainHeight(x, z float32) float32 {
 	}
 	if z >= stairZ-nosing {
 		if ax > stairHalf || z >= landingZ {
-			return terraceY + .01
+			return highStreet + terraceY + .01
 		}
 		// Splash on the projecting lip of each tread, independently of
 		// the smoothed height used by the walking camera.
 		step := min(steps, 1+int((z-stairZ+nosing)/tread))
-		return float32(step)*rise + treadTop
+		return highStreet + float32(step)*rise + treadTop
 	}
 	if ax > curbX-.116 && z > -17.4 && z < walkEnd {
-		return .105
+		return walkLevel(z, false) + .105
 	}
-	return 0
+	return roadY(x, z)
 }
 
 // Preserve light intensities and material detail when comparing visibility.

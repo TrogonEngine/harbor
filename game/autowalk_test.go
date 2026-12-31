@@ -10,7 +10,7 @@ import (
 )
 
 func TestAutoWalk(t *testing.T) {
-	for view, ticks := range map[string]int{"lane": 720, "market": 1080, "ferns": 360, "ascent": 840, "delivery": 600, "postcard": 420, "sobrados": 840, "galerias": 720} {
+	for view, ticks := range map[string]int{"lane": 720, "market": 1080, "ferns": 360, "ascent": 840, "delivery": 600, "postcard": 420, "sobrados": 840, "galerias": 720, "subida": 840, "orla": 720, "pegadas": 480} {
 		t.Run(view, func(t *testing.T) {
 			var h harbor
 			var in core.InputSnapshot
@@ -74,7 +74,7 @@ func TestAutoWalkTakeover(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.Shutdown()
-	for _, key := range []uint16{platform.KeyD, platform.KeyUp, platform.KeyB, platform.KeyV, platform.Key5, platform.KeyR} {
+	for _, key := range []uint16{platform.KeyD, platform.KeyUp, platform.KeyB, platform.KeyV, platform.Key5, platform.KeyR, platform.KeyEnter} {
 		h = harbor{}
 		if err := h.startWalk("lane"); err != nil {
 			t.Fatal(err)
@@ -90,6 +90,13 @@ func TestAutoWalkTakeover(t *testing.T) {
 			if err := (core.ManualDriver{}).Step(a); err != nil {
 				t.Fatal(err)
 			}
+		}
+		if key == platform.KeyEnter {
+			want := subidaPose(2.0 / 840)
+			if h.auto.pose == nil || h.auto.tick != 2 || h.x != want.x || h.z != want.z || h.yaw != want.yaw {
+				t.Fatal("Enter did not switch to the uphill route")
+			}
+			continue
 		}
 		if h.auto.pose != nil || key != platform.KeyR && h.z != z {
 			t.Fatal("walk continued or reset on takeover", key)

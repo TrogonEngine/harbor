@@ -38,6 +38,7 @@ func (s *harbor) bindGroups() {
 		} else {
 			g.pivot = s.stage.Palms[q.Index-10]
 		}
+		g.pivot[1] += walkLevel(g.pivot[2], false)
 		g.local = world.Transform{Position: g.pivot, Rotation: q.Rotation, Scale: q.Scale}
 		g.lamp.Intensity = 1
 		g.bound = true

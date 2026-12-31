@@ -14,8 +14,8 @@ github.com/trogonengine/platform v0.56.1-0.20261226175017-cede00e0428f h1:Mpk4tB
 github.com/trogonengine/platform v0.56.1-0.20261226175017-cede00e0428f/go.mod h1://0AFNT9VlaqTvI1KQH3ngKs6yUb5NHy8eBZKAYluiA=
 github.com/trogonengine/shader v0.22.9-0.20261224184219-0667a3184d7b h1:2hhdOa8GRY6CtR4MIGpm4L1O6QlIVMN4LcyA6DySk1g=
 github.com/trogonengine/shader v0.22.9-0.20261224184219-0667a3184d7b/go.mod h1:tR5IY0cqL53eEB949soepbo3reE009/Xd/W7OEhY2cY=
-github.com/trogonengine/trogon v0.7.1-harbor.1 h1:0hXYZrGkXlEhKuNtcmGr4rKEbAxfDjbJn+b6wm2OAaM=
-github.com/trogonengine/trogon v0.7.1-harbor.1/go.mod h1:2TDWEza4l8PsumWaor3Mg4eopXk4LBaCcM4LZiGtfJg=
+github.com/trogonengine/trogon v0.7.2-0.20261231130017-d233d4d954ba h1:R8q7GD/7TqLty8XpA+rJvObbU80j7UvHLJVB/WXRA0M=
+github.com/trogonengine/trogon v0.7.2-0.20261231130017-d233d4d954ba/go.mod h1:2TDWEza4l8PsumWaor3Mg4eopXk4LBaCcM4LZiGtfJg=
 golang.org/x/sys v0.47.0 h1:o7XGOvZQCADBQQ4Y7VNq2dRWQR7JmOUW8Kxx4ZsNgWs=
 golang.org/x/sys v0.47.0/go.mod h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=
 golang.org/x/text v0.41.0 h1:vz/seA0lnX87Othu2f/0L24RcgrXD9/YFTSuGjj3rH8=

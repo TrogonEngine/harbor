@@ -26,6 +26,20 @@ var routes = map[string]walkRoute{
 	"postcard": {postcardPose, 7 * 60},
 	"sobrados": {sobradosPose, 14 * 60},
 	"galerias": {galeriasPose, 12 * 60},
+	"subida":   {subidaPose, 14 * 60},
+	"orla":     {orlaPose, 12 * 60},
+	"pegadas":  {footprintPose, 8 * 60},
+}
+
+// Face uphill from the working quay, easing into the level square.
+func subidaPose(t float32) viewpoint {
+	turn := ease(t)
+	return viewpoint{
+		x:    .62 - 1.42*turn,
+		z:    -13.64 + 25.72*(.25*t+.75*turn),
+		yaw:  math.Pi + .072 - .15*turn,
+		tilt: .145 - .085*ease((t-.62)/.38),
+	}
 }
 
 // Approach the clock, turn towards the pottery shop and pass the cafe.
@@ -117,7 +131,7 @@ func (s *harbor) place(v viewpoint) {
 func (s *harbor) startWalk(view string) error {
 	path, ok := routes[view]
 	if !ok {
-		return fmt.Errorf("-autowalk requires -view lane, market, ferns, ascent, delivery, postcard, sobrados or galerias")
+		return fmt.Errorf("-autowalk requires -view lane, market, ferns, ascent, delivery, postcard, sobrados, galerias, subida, orla or pegadas")
 	}
 	s.beginWalk(path)
 	return nil
@@ -126,11 +140,20 @@ func (s *harbor) startWalk(view string) error {
 func (s *harbor) beginWalk(path walkRoute) {
 	s.followWake, s.cinematic = false, false
 	s.camera, s.steps = viewpoint{}, 0
+	s.prints.travel = 0
 	s.auto = autoWalk{walkRoute: path}
 	s.place(path.pose(0))
 }
 
 var viewpoints = map[string]viewpoint{
+	"areia":      {-8.62, -18.62, -1.9, 0},
+	"canoa":      {-11.58, -24.35, -2.74, 0},
+	"recife":     {17.54, -31.38, 3.6, 0},
+	"ondas":      {16.92, -24.89, 1.28, 0},
+	"costao":     {11.53, -29.15, 2.64, 0},
+	"enseada":    {-26.5, -40.6, 2.59, 0},
+	"praia":      {-20.2, -29.3, 2.41, 0},
+	"costa":      {29.5, -39.5, -2.55, 0},
 	"ilha":       {0, -35.8, math.Pi, 0},
 	"serra":      {-16.88, -30.22, 2.81, 0},
 	"canal":      {-.71, -18.66, 0, .168},
@@ -215,10 +238,10 @@ var viewpoints = map[string]viewpoint{
 	"planter":    {2.18, 7.67, .65, -.48},
 	"mosaic":     {4.29, 8.23, -.076, -.56},
 	"garden":     {4.19, 6.28, .555, -.395},
-	"cormorant":  {-2.82, -20.03, .09, -.115},
-	"creel":      {-3.96, -20.87, .313, -.617},
-	"broadside":  {-2.53, -18.81, -.062, -.259},
-	"skiff":      {x: -1.06, z: -17.65, yaw: -.369, tilt: -.427},
+	"cormorant":  {-2.82, skiffZ + 1.51, .09, -.115},
+	"creel":      {-3.96, skiffZ + .67, .313, -.617},
+	"broadside":  {-2.53, skiffZ + 2.73, -.062, -.259},
+	"skiff":      {x: -1.06, z: skiffZ + 3.89, yaw: -.369, tilt: -.427},
 	"rays":       {x: -1.15, z: 10.8, yaw: .12, tilt: .12},
 	"cargo":      {x: .04, z: -14.03, yaw: .849, tilt: -.347},
 	"tabby":      {x: .796, z: -16.57, yaw: 1.385, tilt: -.29},
@@ -232,7 +255,7 @@ var viewpoints = map[string]viewpoint{
 	"lifebuoy":   {x: 3.17, z: -16.92, yaw: -.21, tilt: -.665},
 	"quay":       {z: -11.4},
 	"bay":        {x: -.52, z: -17.74, tilt: -.037},
-	"rig":        {8.9, -25, -.875, .129},
+	"rig":        {8.9, -27, -.875, .129},
 	"canopy":     {-.84, 10.64, .42, .769},
 	"inland":     {z: -1.5, yaw: math.Pi},
 	"encosta":    {x: -8.1, z: 11.65, yaw: -1.59, tilt: .154},
@@ -279,7 +302,7 @@ func (s *harbor) selectView(name string) error {
 	}
 	s.followWake = name == "wake"
 	switch name {
-	case "ferns", "ascent", "delivery", "postcard", "sobrados", "galerias":
+	case "ferns", "ascent", "delivery", "postcard", "sobrados", "galerias", "subida", "orla", "pegadas":
 		s.camera = viewpoint{}
 		s.place(routes[name].pose(0))
 	case "lane", "market", "timelapse", "wake":
@@ -335,8 +358,54 @@ func (b boatPose) wakeCamera() (eye, forward vec) {
 	return eye, b.center.Sub(b.along.Mul(1.15)).Add(vec{0, 1.75, 0}).Sub(eye)
 }
 
+// Attach display cameras to their shop landing, not to the ground
+// directly below the lens. A close-up can cross the stairs beside it.
+func (s *harbor) shopPose(slot int, origin, eye, target vec) (vec, vec) {
+	anchor := origin
+	if s.stage != nil {
+		anchor = s.stage.Shops[slot]
+	}
+	offset := anchor.Sub(origin)
+	offset[1] += walkLevel(anchor[2], false)
+	eye = s.groupPoint(slot, eye.Add(offset))
+	target = s.groupPoint(slot, target.Add(offset))
+	return eye, target.Sub(eye)
+}
+
 func (s *harbor) cameraPose() (eye, forward vec) {
 	switch s.camera {
+	case viewpoints["areia"]:
+		eye = vec{s.camera.x, .62, s.camera.z}
+		return eye, vec{-10.84, -.11, -19.99}.Sub(eye)
+	case viewpoints["canoa"]:
+		v := s.camera
+		eye = vec{v.x, 1.46, v.z}
+		return eye, vec{canoeX, .32, canoeZ}.Sub(eye)
+	case viewpoints["ondas"]:
+		// Keep the horizon and the waterline fixed in the frame. From this
+		// angle a crest passes across the lens before reaching the reef.
+		eye = vec{s.camera.x, seaLevel + .77, s.camera.z}
+		return eye, vec{11.6, seaLevel + .04, -26.42}.Sub(eye)
+	case viewpoints["recife"]:
+		eye = vec{s.camera.x, 3.47, s.camera.z}
+		return eye, vec{14.96, -.68, -27.47}.Sub(eye)
+	case viewpoints["costao"]:
+		v := s.camera
+		eye = vec{v.x, .86, v.z}
+		return eye, vec{13.08, -.47, beachLine(13.08) - 4.64}.Sub(eye)
+	case viewpoints["enseada"], viewpoints["praia"], viewpoints["costa"]:
+		v := s.camera
+		eye = vec{v.x, 14.55, v.z}
+		aim := vec{-.35, 4.35, -5.6}
+		if v == viewpoints["praia"] {
+			eye[1] = 2.17
+			aim = vec{-11.35, 3.28, -15.16}
+		}
+		if v == viewpoints["costa"] {
+			eye[1] = 18.1
+			aim = vec{3.2, 3.9, -3}
+		}
+		return eye, aim.Sub(eye)
 	case viewpoints["ilha"], viewpoints["serra"], viewpoints["morros"], viewpoints["voo"]:
 		v := s.camera
 		eye = vec{v.x, 10.5, v.z}
@@ -369,6 +438,8 @@ func (s *harbor) cameraPose() (eye, forward vec) {
 		case viewpoints["maranta"]:
 			eye[1], aim = 1.25, vec{-3.93, 1.07, 17.09}
 		}
+		eye[1] += highStreet
+		aim[1] += highStreet
 		return eye, aim.Sub(eye)
 	case viewpoints["capela"], viewpoints["portada"], viewpoints["vitral"], viewpoints["sino"]:
 		v := s.camera
@@ -382,9 +453,11 @@ func (s *harbor) cameraPose() (eye, forward vec) {
 			height = terraceY + 6.67
 		}
 		sn, cs := math.Sincos(float64(v.yaw))
-		return vec{v.x, height, v.z}, vec{float32(sn), v.tilt, -float32(cs)}
+		return vec{v.x, height + highStreet, v.z}, vec{float32(sn), v.tilt, -float32(cs)}
 	case viewpoints["limoeiro"], viewpoints["gelados"], viewpoints["taca"], viewpoints["casquinhas"], viewpoints["ferragens"], viewpoints["verao"], viewpoints["largo"]:
-		return s.gelatoCamera()
+		eye, forward = s.gelatoCamera()
+		eye[1] += highStreet
+		return
 	case viewpoints["ceramica"], viewpoints["bilha"], viewpoints["travessa"], viewpoints["galo"], viewpoints["olaria"], viewpoints["sala"], viewpoints["viela"]:
 		return s.ceramicCamera()
 	case viewpoints["orquideas"], viewpoints["orquidario"], viewpoints["falena"], viewpoints["pintada"], viewpoints["cattleya"],
@@ -397,7 +470,9 @@ func (s *harbor) cameraPose() (eye, forward vec) {
 		return s.marineCamera()
 	}
 	if s.camera == viewpoints["torra"] {
-		return s.coffeeCamera()
+		eye, forward = s.coffeeCamera()
+		eye[1] += walkLevel(s.cafeBase[2], false)
+		return
 	}
 	if s.camera == viewpoints["cormorant"] && s.skiff.bird.mesh != 0 {
 		return flightCamera(s.seconds)
@@ -441,11 +516,11 @@ func (s *harbor) cameraPose() (eye, forward vec) {
 	} else if s.camera == viewpoints["mata"] {
 		height = 3.22
 	} else if s.camera == viewpoints["restinga"] {
-		height = 4.34
+		height = max(4.34, s.seabed(v.x, v.z)+2.8)
 	} else if s.camera == viewpoints["coqueiral"] {
-		height = 2.89
+		height = max(2.89, s.seabed(v.x, v.z)+1.75)
 	} else if s.camera == viewpoints["amendoeira"] {
-		height = 3.52
+		height = max(3.52, s.seabed(v.x, v.z)+2.1)
 	} else if s.camera == viewpoints["mirante"] {
 		height = 5.3
 	} else if s.camera == viewpoints["cormorant"] {
@@ -480,7 +555,15 @@ func (s *harbor) cameraPose() (eye, forward vec) {
 	} else if s.camera == viewpoints["valise"] {
 		height = 1.33
 	}
-	return vec{v.x, height + pavementHeight(v.x, v.z) + bob, v.z}, vec{float32(sn), v.tilt, -float32(cs)}
+	// Coastal lookouts and tree inspections use absolute terrain coordinates.
+	ground := pavementHeight(v.x, v.z)
+	if mgl32.Abs(v.x) > 10.9 || s.camera == viewpoints["encosta"] {
+		ground = localPavement(v.x, v.z)
+	}
+	if (s.camera == (viewpoint{}) || s.auto.pose != nil) && mgl32.Abs(v.x) > walkHalf && v.z <= beachBack {
+		ground = s.beachFloor(v.x, v.z)
+	}
+	return vec{v.x, height + ground + bob, v.z}, vec{float32(sn), v.tilt, -float32(cs)}
 }
 
 // The display and the camera share a frame facing the centre of the square.
@@ -554,12 +637,7 @@ func (s *harbor) ceramicCamera() (eye, forward vec) {
 		eye = vec{v.x - 1.17*near - .486*off, 1.503 - .098*near - .06*off, v.z + .7*x}
 		target = vec{-6.32, 1.431 - .075*near - .116*off, v.z + .768*x}
 	}
-	if s.stage != nil {
-		offset := vec(s.stage.Shops[slot]).Sub(origin)
-		eye = s.groupPoint(slot, eye.Add(offset))
-		target = s.groupPoint(slot, target.Add(offset))
-	}
-	return eye, target.Sub(eye)
+	return s.shopPose(slot, origin, eye, target)
 }
 
 // Frame the fruit stand in the shop's coordinates, including the tilted
@@ -569,7 +647,7 @@ func (s *harbor) produceCamera() (eye, forward vec) {
 	height := float32(1.42)
 	switch v {
 	case viewpoints["orchard"]:
-		height = 1.195 + pavementHeight(v.x, v.z)
+		height = 1.195 + localPavement(v.x, v.z)
 	case viewpoints["quitanda"]:
 		height = 1.37
 	case viewpoints["abacaxi"]:
@@ -586,12 +664,9 @@ func (s *harbor) produceCamera() (eye, forward vec) {
 		eye = vec{v.x + .925*near + .498*side, 1.37 + .15*side, v.z - .689*lateral}
 		target = vec{5.643, 1.058 + .205*near + .029*side, v.z - .637*lateral}
 	}
-	if s.stage != nil {
-		offset := vec(s.stage.Shops[7]).Sub(vec{5.96, 0, -3})
-		eye = s.groupPoint(7, eye.Add(offset))
-		target = s.groupPoint(7, target.Add(offset))
-	}
-	return eye, target.Sub(eye)
+	eye[2] += fruitOffset
+	target[2] += fruitOffset
+	return s.shopPose(7, vec{5.96, 0, -3}, eye, target)
 }
 
 // Carry the eye and its target together if a stage moves either storefront.
@@ -627,12 +702,7 @@ func (s *harbor) marineCamera() (eye, forward vec) {
 		eye = vec{v.x + 1.19*near + .39*side, 1.41 - .14*near + .27*side, v.z - .69*offset}
 		target = vec{6.17, 1.09 + .13*near - .12*side, v.z - .805*offset}
 	}
-	if s.stage != nil {
-		offset := vec(s.stage.Shops[slot]).Sub(origin)
-		eye = s.groupPoint(slot, eye.Add(offset))
-		target = s.groupPoint(slot, target.Add(offset))
-	}
-	return eye, target.Sub(eye)
+	return s.shopPose(slot, origin, eye, target)
 }
 
 // Keep the low close-ups in shop space when a stage moves the bench.
@@ -677,10 +747,7 @@ func (s *harbor) floristCamera() (eye, forward vec) {
 		eye = vec{v.x - .06*along + .20*rise, .59 + .557*rise, v.z + .392*along}
 		target = vec{-5.02 - .435*rise, .375 + .485*rise, -6.955 + .205*along}
 	}
-	if s.stage != nil {
-		offset := vec(s.stage.Shops[3]).Sub(vec{-5.88, 0, -8})
-		eye = s.groupPoint(3, eye.Add(offset))
-		target = s.groupPoint(3, target.Add(offset))
-	}
-	return eye, target.Sub(eye)
+	eye[2] += flowerOffset
+	target[2] += flowerOffset
+	return s.shopPose(3, vec{-5.88, 0, -8}, eye, target)
 }

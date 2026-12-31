@@ -110,7 +110,7 @@ func TestBayDepths(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := a.Snapshot()
-	if len(data) != 161*161 || mgl32.Abs(data[0].Bed+data[0].Depth-seaLevel) > .00001 {
+	if len(data) != 321*321 || mgl32.Abs(data[0].Bed+data[0].Depth-seaLevel) > .00001 {
 		t.Fatal("inconsistent wave depth")
 	}
 }

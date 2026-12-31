@@ -29,10 +29,10 @@ func TestWalkToTerrace(t *testing.T) {
 				}
 			}
 			eye, _ := h.cameraPose()
-			if direction > 0 && (h.z != terraceEnd || eye[1] != 1.54+terraceY) {
+			if direction > 0 && (h.z != terraceEnd || mgl32.Abs(eye[1]-1.54-highStreet-terraceY) > .00001) {
 				t.Fatal("failed to reach terrace", eye)
 			}
-			if direction < 0 && (h.z >= approachZ || eye[1] != 1.54) {
+			if direction < 0 && (h.z >= approachZ || mgl32.Abs(eye[1]-1.54-highStreet) > .00001) {
 				t.Fatal("failed to return to street", eye)
 			}
 		}
@@ -43,12 +43,12 @@ func TestTreadHeights(t *testing.T) {
 	var h harbor
 	for i := range steps {
 		z := stairZ + (float32(i)+.5)*tread
-		want := float32(i+1) * rise
+		want := highStreet + float32(i+1)*rise
 		if mgl32.Abs(pavementHeight(0, z)-want) > .00001 || mgl32.Abs(h.rainHeight(0, z)-want-.005) > .00001 {
 			t.Fatal("walking or rain missed step", i)
 		}
 	}
-	if h.rainHeight(3.6, stairZ+.5) < terraceY || h.rainHeight(0, landingZ) < terraceY || h.rainHeight(3.5, walkEnd+.3) != 0 {
+	if h.rainHeight(3.6, stairZ+.5) < highStreet+terraceY || h.rainHeight(0, landingZ) < highStreet+terraceY || h.rainHeight(3.5, walkEnd+.3) != highStreet {
 		t.Fatal("rain misses terrace or ends above cobbles")
 	}
 }
@@ -132,7 +132,7 @@ func TestStairFlight(t *testing.T) {
 					front = min(front, p[2])
 				}
 			}
-			if mgl32.Abs(front-(float32(i)*tread-nosing)) > .002 || mgl32.Abs(h.rainHeight(0, stairZ+front+.003)-top) > .0001 {
+			if mgl32.Abs(front-(float32(i)*tread-nosing)) > .002 || mgl32.Abs(h.rainHeight(0, stairZ+front+.003)-highStreet-top) > .0001 {
 				t.Fatal("rain and mesh disagree at step", i, front, top)
 			}
 		}

@@ -41,7 +41,7 @@ func TestGelatoCart(t *testing.T) {
 		minY := float32(10)
 		for i := range int(m.VertexCount) {
 			v := p.transform.Mul4x1(vec(m.Position(i)).Vec4(1)).Vec3()
-			if v[2] <= walkEnd || v[0] > -1.9 || pavementHeight(v[0], v[2]) != 0 {
+			if v[2] <= walkEnd || v[0] > -1.9 || pavementHeight(v[0], v[2]) != highStreet {
 				t.Fatal("cart leaves square", p.name, v)
 			}
 			minY = min(minY, v[1])
@@ -85,7 +85,7 @@ func TestGelatoCart(t *testing.T) {
 	for i := range parasolPanels {
 		for _, r := range []float32{0, .33, .87} {
 			p := cartFrame().Mul4x1(canopyPoint(i, .5, r).Vec4(1))
-			if y := h.rainHeight(p[0], p[2]); mgl32.Abs(p[1]-y) > .001 {
+			if y := h.rainHeight(p[0], p[2]); mgl32.Abs(p[1]+highStreet-y) > .001 {
 				t.Fatal("rain shelter", i, r, y, p[1])
 			}
 		}

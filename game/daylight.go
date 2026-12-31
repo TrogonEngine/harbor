@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/trogonengine/trogon/core"
@@ -125,7 +126,7 @@ func (s *harbor) switchLights(p *gfx.FramePacket, first, lights int, d environme
 		obj := &p.Instances[first+i]
 		if s.streetFixture(obj.Material) {
 			level := d.Lamps
-			if obj.Material == s.lamp && obj.Transform[13] < 2.5 {
+			if obj.Material == s.lamp && slices.Contains(s.coveredBulbs, i) {
 				level = .38 + .62*d.Lamps // sheltered pendants
 			}
 			obj.Color[0] *= level
@@ -134,7 +135,7 @@ func (s *harbor) switchLights(p *gfx.FramePacket, first, lights int, d environme
 	for i := range p.Lights[lights:] {
 		l := &p.Lights[lights+i]
 		gain := d.Lamps
-		if l.Type == gfx.LightRect || l.Type == gfx.LightSpot && l.Direction[1] < 0 && l.Direction[0] == 0 && l.Position[1] < 2.5 {
+		if l.Type == gfx.LightRect || l.Type == gfx.LightSpot && slices.Contains(s.coveredLights, i) {
 			gain = .38 + .62*d.Lamps
 		}
 		if i+1 == s.sanctuary.archLight {

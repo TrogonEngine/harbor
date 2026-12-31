@@ -79,7 +79,7 @@ func TestGardenArrangement(t *testing.T) {
 		if o.MotionID != 0 || i+1 >= len(h.objects) || h.objects[i+1].MotionID == 0 {
 			t.Fatal("planter is not stationary or stem is rigid", i)
 		}
-		if o.Transform[13] > 1 {
+		if o.Transform[13] > highStreet+1 {
 			decks++
 		}
 		if o.Transform[14] > approachZ && o.Transform[14] < stairZ {

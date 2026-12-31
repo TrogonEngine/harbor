@@ -18,7 +18,7 @@ const (
 	skiffFlare = .835
 	skiffYaw   = -.217
 	skiffX     = -2.62
-	skiffZ     = -21.54
+	skiffZ     = -26.44
 )
 
 const (
@@ -266,7 +266,7 @@ func painterAnchor(i int) vec {
 func (s *harbor) skiffFits() bool {
 	// Reserve the existing sailboat's full swinging room when the
 	// author has brought its mooring closer to the landing.
-	return s.stage == nil || s.stage.Mooring[2] <= -25 || mgl32.Abs(s.stage.Mooring[0]-skiffX) >= 6.4
+	return s.stage == nil || s.stage.Mooring[2] <= skiffZ-3.55 || mgl32.Abs(s.stage.Mooring[0]-skiffX) >= 6.4
 }
 
 func (s *harbor) moorSkiff() {
@@ -297,7 +297,7 @@ func (s *harbor) moorSkiff() {
 		a := painterAnchor(i)
 		s.add(b.painter, s.weave, cream, a, white, id)
 		// Cut each rope once. Slack changes as the boat moves.
-		b.length[i] = center.Add(mgl32.Rotate3DY(skiffYaw).Mul3x1(eye)).Sub(a).Len() + .044
+		b.length[i] = center.Add(mgl32.Rotate3DY(skiffYaw).Mul3x1(eye)).Sub(a).Len() + .073
 	}
 	for i := b.first; i < len(s.objects); i++ {
 		s.objects[i].MotionID = uint64(i + 1)

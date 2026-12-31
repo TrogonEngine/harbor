@@ -101,6 +101,10 @@ var models = [...]model{
 	{"flutuador", "flutuador.glb", 512},
 	{"moitao", "moitao.glb", 512},
 	{"pargo", "pargo.glb", 1024},
+	{"canoa", "canoa.glb", 1024},
+	{"costao", "costao.glb", 1024},
+	{"leque", "leque.glb", 1024}, {"clusia", "clusia.glb", 1024}, {"salsa", "salsa.glb", 1024},
+	{"recife", "recife.glb", 1024}, {"laje", "laje.glb", 1024},
 }
 
 func main() {
@@ -150,6 +154,9 @@ func (m model) write(src, out string) error {
 		"mesh/0": ".mesh", "image/0/srgb": "-color.tex",
 		"image/1/linear": "-mr.tex", "image/2/normal": "-normal.tex",
 	}
+	if m.name == "canoa" || m.name == "costao" {
+		files = map[string]string{"mesh/0": ".mesh", "image/0/srgb": "-color.tex"}
+	}
 	tree := m.name == "ipe" || m.name == "mangueira" || m.name == "coqueiro" || m.name == "amendoeira"
 	if tree {
 		files = map[string]string{"mesh/0": ".mesh"}
@@ -160,7 +167,7 @@ func (m model) write(src, out string) error {
 		}
 	}
 	switch m.name {
-	case "anturio", "bastao", "maranta", "ramo":
+	case "anturio", "bastao", "maranta", "ramo", "leque", "clusia", "salsa":
 		if err := m.leafMask(data, out); err != nil {
 			return err
 		}

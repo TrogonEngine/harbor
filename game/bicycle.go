@@ -264,7 +264,7 @@ func (s *harbor) parkBicycle() {
 	if s.bikeHidden {
 		return
 	}
-	base := vec{bikeX, pavementHeight(bikeX, bikeZ), bikeZ}
+	base := vec{bikeX, localPavement(bikeX, bikeZ), bikeZ}
 	facing := mgl32.HomogRotate3DY(bikeYaw)
 	materials := [bikeParts]gfx.MaterialID{s.enamel, s.zinc, s.canvas, s.brightwork, s.weave, s.bronze}
 	for i, mat := range materials {

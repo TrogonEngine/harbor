@@ -13,6 +13,14 @@ import (
 func shootLevels(name string, raw []byte) ([]byte, error) {
 	var targets []int
 	switch name {
+	case "laje", "recife":
+		targets = []int{2280, 1140, 650}
+	case "leque", "salsa", "clusia":
+		targets = []int{3500, 2050, 1100, 640}
+	case "canoa":
+		targets = []int{3200, 1750}
+	case "costao":
+		targets = []int{1500, 780}
 	case "pilastra":
 		targets = []int{6100, 4520, 3410}
 	case "gradil":
