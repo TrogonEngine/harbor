@@ -70,6 +70,9 @@ func (s *harbor) fruitStand(at facade) {
 // The bulb, the mouth of the shade and the light share one origin.
 func (s *harbor) downlight(center, direction vec, power, reach float32) {
 	s.add(s.shade, s.bronze, white, center.Add(vec{0, .022, 0}), vec{.148, .132, .148}, mgl32.Ident4())
+	// Keep sheltered fixtures identifiable even on elevated shop floors.
+	s.coveredBulbs = append(s.coveredBulbs, len(s.objects))
+	s.coveredLights = append(s.coveredLights, len(s.lights))
 	s.ball(s.lamp, white, center, vec{.048, .066, .048})
 	s.lights = append(s.lights, gfx.Light{
 		Type: gfx.LightSpot, Position: center, Direction: direction.Normalize(), Inner: .67, Outer: 1.18,

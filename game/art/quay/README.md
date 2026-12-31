@@ -1,6 +1,6 @@
 # Quay deliveries
 
-Harbor embeds seventy-nine meshes from seventy-seven source models with their texture maps. The first four came from the owner's Meshy exports. The gull, catch, scale, lifebuoy, cat, leafy orange, lantern, crab tray, dog, coffee, pastry, scooter, helmet, suitcase, hydrangea, watering can, cormorant, fishing bag, model caravel, globe, atlases, baguette, two bread baskets, pear, apple, espresso machine, grinder, coffee pot, flower vase, diving helmet, netted glass float, pulley block, red snapper tray, sunflower pitcher, peony pail, daisy basket, three potted orchids, pineapple, bananas, grapes, jug, sardine platter, ceramic rooster, ice cream cart, waffle cones, sundae and potted lemon tree were made for Harbor with Meshy Smart Topology and PBR textures. The four hillside tree species use Meshy Smart Topology with N1 base colour maps. The two close-up branches, two understory plants, wild orchid and granite outcrop include PBR maps. The source GLBs stay outside the repository.
+Harbor embeds eighty-six meshes from eighty-four source models with their texture maps. The first four came from the owner's Meshy exports. The gull, catch, scale, lifebuoy, cat, leafy orange, lantern, crab tray, dog, coffee, pastry, scooter, helmet, suitcase, hydrangea, watering can, cormorant, fishing bag, model caravel, globe, atlases, baguette, two bread baskets, pear, apple, espresso machine, grinder, coffee pot, flower vase, diving helmet, netted glass float, pulley block, red snapper tray, sunflower pitcher, peony pail, daisy basket, three potted orchids, pineapple, bananas, grapes, jug, sardine platter, ceramic rooster, ice cream cart, waffle cones, sundae and potted lemon tree were made for Harbor with Meshy Smart Topology and PBR textures. The four hillside tree species use Meshy Smart Topology with N1 base colour maps. The two close-up branches, two understory plants, wild orchid and granite outcrop include PBR maps. The beached canoe and granite shore rocks use Smart Topology and N1 base colour maps. The two inshore ledges and three beach plants also have normal and packed material maps. The source GLBs stay outside the repository.
 
 | Model | Source | Texture edge |
 | --- | --- | --- |
@@ -83,11 +83,19 @@ Harbor embeds seventy-nine meshes from seventy-seven source models with their te
 | pilastra | `pilastra.glb` | 2048 px |
 | gradil | `gradil.glb` | 2048 px |
 | relogio | `relogio.glb` | 2048 px |
+| canoa | `canoa.glb` | 1024 px |
+| costao | `costao.glb` | 1024 px |
+| leque | `leque.glb` | 1024 px |
+| clusia | `clusia.glb` | 1024 px |
+| salsa | `salsa.glb` | 1024 px |
+| laje | `laje.glb` | 1024 px |
+| recife | `recife.glb` | 1024 px |
 
 To rebuild from the original files, run these commands in the Harbor repository. Replace the source directory if the exports are elsewhere.
 
 ```sh
 go -C studio run ./quaybake -src "$HOME/Downloads"
+go -C studio run ./quaybake -src ../../output/harbor/enseada/models canoa costao leque clusia salsa laje recife
 go -C studio run ./quaybake -src ../../output/harbor/meshy/glb gull catch
 go -C studio run ./quaybake -src ../../output/harbor/market/glb ring
 go -C studio run ./quaybake -src ../../output/harbor/tabby/glb cat orange
@@ -244,3 +252,17 @@ The new pilaster, iron railing and nautical clock case are Meshy Smart Topology 
 | pilastra | 2.473 m | 8244 / 6100 / 4520 / 3410 | `01a2c9f4-21dd-72da-b2e9-e6ab3e4da5e3` | `01a2c9f5-232a-76af-b7f3-6cf08294e3e4` |
 | gradil | 0.797 m | 12755 / 10400 / 8700 / 7200 | `01a2c9f4-33c0-76bb-a50c-a28842575b6f` | `01a2c9f5-33e6-711b-804b-6844296bd92f` |
 | relogio | 0.970 m | 12420 / 9900 / 8150 / 6660 | `01a2c9f4-447b-75d8-827a-b5b5b8398940` | `01a2c9f5-4518-754a-b83f-46220dbd7499` |
+
+## Enseada
+
+[The beach props](../../strand.go) use 1024 px BC7 colours with eleven mip levels. The beached canoe follows the slope along the keel and measures 4.2 m. The outer headlands use the original granite mesh. In the game all three rock meshes share a world-space [Seaside Rock](../scans/README.md) material. The original BC7 maps remain in the bake for comparison. Laje and recife form low groups in the shallows. Both ledges and all three plants have separate roughness and normal maps. The fan palms, clusia and beach morning glory share the light transmission and wind treatment of the garden leaves.
+
+| Model | Meshy image task | Meshy 3D task | Triangles by level |
+| --- | --- | --- | --- |
+| canoa | `01a2cbc5-5d3f-7271-b44e-f8fb78d63392` | `01a2cbc6-df43-7646-8c66-67023600e296` | 5265 / 3199 / 1749 |
+| costao | `01a2cbc5-792e-7060-93f6-2c82d45a01eb` | `01a2cbc7-0f3a-7688-92e1-87404cfd5aa7` | 3101 / 1499 / 780 |
+| leque | `01a2cbe4-e710-7159-8b5c-fd8dae4a71d3` | `01a2cbe6-a8c2-7070-8bcc-f7caf887cd5b` | 6340 / 3499 / 2050 / 1469 |
+| clusia | `01a2cbe4-fd87-7729-944e-95a090a77af4` | `01a2cbe6-b98c-754a-826a-c08da9afa189` | 6771 / 3500 / 2049 / 1455 |
+| salsa | `01a2cbe5-0ff2-72b0-bb70-4174c2220e15` | `01a2cbe6-c9f9-76fb-a57d-5529484a6903` | 6632 / 3499 / 2916 |
+| laje | `01a2cbe6-5f7a-769a-abf2-f80fe4033011` | `01a2cbe7-3e62-77a3-b5bb-007ee6a2e5f0` | 4586 / 2280 / 1878 |
+| recife | `01a2cbe6-7557-7449-b9a1-94cc59fb3a9b` | `01a2cbe7-4f72-72f6-899d-641481e3c12b` | 4316 / 2280 / 1578 |

@@ -22,7 +22,7 @@ const (
 
 var palmRows = [...]float32{6.1, .16, -5.22, -10.47, -15.94}
 
-func pavementHeight(x, z float32) float32 {
+func localPavement(x, z float32) float32 {
 	if z >= stairZ-tread/2 {
 		// Follow the tread centres with a continuous camera path.
 		return min(terraceY, (z-stairZ+tread/2)*(rise/tread))
@@ -32,8 +32,7 @@ func pavementHeight(x, z float32) float32 {
 
 // Slide along the curved rim rather than blocking the entire sidewalk.
 func (s *harbor) move(dx, dz float32) {
-	x := max(-walkHalf, min(walkHalf, s.x+dx))
-	z := max(float32(-17.78), min(terraceEnd, s.z+dz))
+	x, z := beachMove(s.x, s.z, dx, dz)
 	// Slide along the planters until the player is inside the stair
 	// opening. Once on the flight keep them between its two cheeks.
 	if s.z > approachZ && z > approachZ {

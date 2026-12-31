@@ -101,14 +101,53 @@ func mosaicWalk(variant int) (*gfx.MeshData, error) {
 
 func (s *harbor) paveWalk(side int, sign float32) {
 	start := sign * (curbX + .116)
-	s.box(s.wall, vec{.14, .135, .123}, vec{start + sign*walkWidth/2, .03, -2.5}, vec{walkWidth / 2, mortarY - .03, walkLength / 2})
 	rot := mgl32.Ident4()
 	if sign < 0 {
 		rot = mgl32.HomogRotate3DY(math.Pi)
 	}
-	for i := range walkSections {
-		z := -2.5 + (float32(i)+.5-walkSections/2)*waveLength
-		mesh := s.walkway[(i+side)%len(s.walkway)]
-		s.add(mesh, s.limestone, white, vec{start, mortarY, z}, white, rot)
+	// Stone plinths close the downhill faces under the projecting kerbs.
+	bed := func(a, b, y float32) {
+		base := float32(-.075)
+		top := y + mortarY
+		s.box(s.slate, timber, vec{sign * 4.51, (top + base) * .5, (a + b) * .5}, vec{1.902, (top - base) * .5, (b - a) * .5})
+		count := int(math.Ceil(float64((b - a) / .77)))
+		width := (b - a) / float32(count)
+		for j := range count {
+			z := a + (float32(j)+.5)*width
+			tint := vec{.32, .35, .37}.Mul(.94 + .134*coastNoise(z*3, sign))
+			s.add(s.kerb, s.wall, tint, vec{sign * curbX, y + .048, z}, vec{1, 1, (width - .008) / .74}, mgl32.Ident4())
+		}
 	}
+	from := walkStart
+	for i := 0; i <= len(streetFlights); i++ {
+		to := walkEnd
+		if i < len(streetFlights) {
+			to = streetFlights[i].start
+		}
+		rise := float32(i*4) * walkRise
+		bed(from, to, rise)
+		count := 2
+		if i == len(streetFlights) {
+			count = 3
+		}
+		width := (to - from) / float32(count)
+		for j := range count {
+			z := from + (float32(j)+.5)*width
+			mesh := s.walkway[(i+j+side)%len(s.walkway)]
+			s.add(mesh, s.limestone, white, vec{start, rise + mortarY, z}, vec{1, 1, width / waveLength}, rot)
+		}
+		if i == len(streetFlights) {
+			break
+		}
+		f := streetFlights[i]
+		dz := (f.end - f.start) / 4
+		for j := range 4 {
+			a := to + float32(j)*dz
+			y := rise + float32(j+1)*walkRise
+			bed(a, a+dz, y)
+			s.box(s.dressed, cream, vec{sign * 4.615, y + .081, a + dz/2 - .011}, vec{1.80, .022, dz/2 + .01})
+		}
+		from = f.end
+	}
+	s.streetGutters(sign)
 }

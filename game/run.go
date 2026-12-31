@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"io"
 	"math"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"time"
@@ -257,9 +258,15 @@ func (s *harbor) walk(in *core.InputSnapshot) {
 	} else if in.Pressed(core.DeviceKeyboard, platform.Key1) {
 		s.auto = autoWalk{}
 		s.inspect("gelados", "taca", "casquinhas", "ferragens", "verao", "largo", "limoeiro")
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyBackspace) {
+		s.beginWalk(routes["pegadas"])
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyTab) {
+		s.beginWalk(routes["orla"])
+	} else if in.Pressed(core.DeviceKeyboard, platform.KeyEnter) {
+		s.beginWalk(routes["subida"])
 	} else if in.Pressed(core.DeviceKeyboard, platform.Key0) {
 		s.auto = autoWalk{}
-		s.inspect("ilha", "voo", "serra", "morros", "cume", "canal", "farol", "waterfront")
+		s.inspect("ilha", "enseada", "praia", "canoa", "areia", "costao", "recife", "ondas", "costa", "voo", "serra", "morros", "cume", "canal", "farol", "waterfront")
 	} else if in.Pressed(core.DeviceKeyboard, platform.Key9) {
 		s.beginWalk(routes["galerias"])
 	} else if in.Pressed(core.DeviceKeyboard, platform.Key8) {
@@ -320,6 +327,7 @@ func (s *harbor) walk(in *core.InputSnapshot) {
 		dx *= math.Sqrt2 / 2
 		dz *= math.Sqrt2 / 2
 	}
+	x0, z0 := s.x, s.z
 	if s.auto.pose != nil {
 		s.auto.tick++
 		s.place(s.auto.sample(0))
@@ -333,6 +341,7 @@ func (s *harbor) walk(in *core.InputSnapshot) {
 			s.steps += .135
 		}
 	}
+	s.walkSand(x0, z0)
 	if in.Pressed(core.DeviceKeyboard, platform.KeySpace) {
 		s.dry = !s.dry
 	}
@@ -344,6 +353,7 @@ func (s *harbor) walk(in *core.InputSnapshot) {
 		s.yaw = 0
 		s.tilt = 0
 		s.resetPlants()
+		s.haulMarks()
 		s.dry = false
 		s.calm = false
 	}
@@ -388,6 +398,7 @@ func marketPose(progress float32) viewpoint {
 }
 
 type sceneOptions struct {
+	seaSeed                       uint64
 	metrics                       string
 	captureFPS                    int
 	noGodRays, enhanced           bool
@@ -414,9 +425,11 @@ func (s *harbor) captureFrame(i, frames int, options sceneOptions) {
 		}
 		t := float32(progress)
 		switch options.view {
-		case "lane", "market", "ferns", "ascent", "delivery", "postcard", "sobrados", "galerias":
+		case "lane", "market", "ferns", "ascent", "delivery", "postcard", "sobrados", "galerias", "subida", "orla", "pegadas":
 			if options.view != "lane" || !clock.active {
+				x0, z0 := s.x, s.z
 				s.place(routes[options.view].pose(t))
+				s.walkSand(x0, z0)
 			}
 			if options.view == "market" && s.relight() {
 				s.pulseGroup()
@@ -432,7 +445,7 @@ func (s *harbor) captureFrame(i, frames int, options sceneOptions) {
 }
 
 func (a sceneOptions) scene() *harbor {
-	s := &harbor{enhanced: a.enhanced, noGodRays: a.noGodRays, stage: a.stage, cinematic: a.cinematic, z: startZ, dry: a.dry, reference: a.reference, painted: a.painted, clock: a.clock, shadowView: a.shadowView}
+	s := &harbor{seaSeed: a.seaSeed, enhanced: a.enhanced, noGodRays: a.noGodRays, stage: a.stage, cinematic: a.cinematic, z: startZ, dry: a.dry, reference: a.reference, painted: a.painted, clock: a.clock, shadowView: a.shadowView}
 	s.startWind(a.calm)
 	return s
 }
@@ -577,6 +590,9 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 	}
 	caps := dev.Caps()
 	fmt.Printf("%v  %dx%d  %d instances\n", caps.String(), w, h, len(p.Instances))
+	if d := r.Stats().Displacement; s.softBeach != 0 {
+		fmt.Printf("Sand contacts %d, displaced instances %d, triangles %d, waiting %d, flat %d\n", s.prints.serial, d.Instances, d.Triangles, d.Waiting, d.Flat)
+	}
 	fmt.Printf("Shore cells %d resident, %d pending\n", s.coastDetail.stats.Resident, s.coastDetail.stats.Pending)
 	if s.enhanced {
 		fmt.Printf("Quay: %d surface decals drawn, %d overflow, %d resident tricycle pages, wave refraction %t, reflection size %d\n", r.Stats().Decals.Drawn, r.Stats().Decals.Overflow, s.trikePages.resident, s.refraction != nil, s.oceanConfig().ReflectionSize)
@@ -596,7 +612,7 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 	return nil
 }
 func graphicsConfig(aa string, af int, reference, gi bool) render.Config {
-	cfg := render.Config{AntiAliasing: render.AntiAliasing(aa), MaterialAnisotropy: uint16(af), ResolutionScale: 1, SampleCoverage: true, ShadowSize: 1280, Cascades: 4, VirtualShadows: true, LocalShadowLayers: 13, ProbeSize: 256}
+	cfg := render.Config{TrailGrid: 2048, AntiAliasing: render.AntiAliasing(aa), MaterialAnisotropy: uint16(af), ResolutionScale: 1, SampleCoverage: true, ShadowSize: 1280, Cascades: 4, VirtualShadows: true, LocalShadowLayers: 13, ProbeSize: 256}
 	if aa == "" {
 		cfg.AntiAliasing = render.AATemporal
 		if reference {
@@ -627,6 +643,7 @@ func Run() error {
 	checkStage := flag.Bool("check-stage", false, "validate the packaged scene and exit without a GPU")
 	out := flag.String("out", "", "write a PNG, or use - to stream RGBA frames on stdout")
 	godRays := flag.Bool("god-rays", true, "scatter sunlight through shadowed mist")
+	seed := flag.Uint64("sea-seed", 0, "coastal wave and wind seed (random in play, fixed for captures)")
 	captureFPS := flag.Int("capture-fps", 60, "offscreen sampling rate (10, 12, 15, 20, 30 or 60 Hz)")
 	width := flag.Int("width", 1920, "render width")
 	frames := flag.Int("frames", 1, "offscreen frames including first capture")
@@ -634,10 +651,10 @@ func Run() error {
 	vsync := flag.Bool("vsync", false, "wait for display refresh when rendering to a window")
 	capFPS := flag.Int("fps", 60, "surface frame rate cap (0 uncapped)")
 	duration := flag.Duration("duration", 0, "close after this much time in the scene")
-	autowalk := flag.Bool("autowalk", false, "walk the lane, market, ferns, ascent, delivery, postcard, sobrados or galerias route once in the window")
+	autowalk := flag.Bool("autowalk", false, "walk the lane, market, ferns, ascent, delivery, postcard, sobrados, galerias, subida, orla or pegadas route once in the window")
 	calm := flag.Bool("calm", false, "start with no local wind on sails and trees")
 	dry := flag.Bool("dry", false, "start without rain or standing water")
-	view := flag.String("view", "lane", "capture lane, ilha, voo, serra, morros, cume, canal, farol, galeria, arcada, relogio, ponteiros, mostrador, gradil, pilastras, cafeteria, livreiro, galerias, sobrado, entalhes, ferro, azulejos, varandas, esquina, casario, sacada, ladeira, cantaria, sobrados, timelapse, market, sereno, arandelas, gelados, taca, casquinhas, ferragens, verao, largo, limoeiro, ceramica, bilha, travessa, galo, olaria, sala, viela, armazem, mergulho, peixaria, pargos, sapateiras, balanca, pescado, cafe, counter, torra, marujo, breakfast, esplanada, bakery, shopfront, bread, livraria, caravela, atlas, globo, fruit, orchard, quitanda, uvas, abacaxi, bananas, safra, florist, orquideas, orquidario, pintada, falena, cattleya, flowers, buques, girassois, cesto, hortensia, regador, balcony, palms, planter, mosaic, garden, ferns, cargo, tackle, catch, gull, marketday, tabby, citrus, lifebuoy, lantern, crabs, quay, bay, rig, wake, canopy, inland, encosta, mirante, restinga, coqueiral, amendoeira, mata, mangueira, mangas, cacho, epifita, ipes, florada, submata, pedras, bromelias, guaimbe, square, jardim, heliconia, anturio, faial, maranta, capela, portada, vitral, sino, terrace, ascent, waterfront, bicycle, delivery, scooter, helmet, valise, postcard, sign, signback, skiff, broadside, cormorant, flight, creel or rays")
+	view := flag.String("view", "lane", "capture lane, subida, orla, pegadas, areia, ilha, enseada, praia, canoa, costao, recife, ondas, costa, voo, serra, morros, cume, canal, farol, galeria, arcada, relogio, ponteiros, mostrador, gradil, pilastras, cafeteria, livreiro, galerias, sobrado, entalhes, ferro, azulejos, varandas, esquina, casario, sacada, ladeira, cantaria, sobrados, timelapse, market, sereno, arandelas, gelados, taca, casquinhas, ferragens, verao, largo, limoeiro, ceramica, bilha, travessa, galo, olaria, sala, viela, armazem, mergulho, peixaria, pargos, sapateiras, balanca, pescado, cafe, counter, torra, marujo, breakfast, esplanada, bakery, shopfront, bread, livraria, caravela, atlas, globo, fruit, orchard, quitanda, uvas, abacaxi, bananas, safra, florist, orquideas, orquidario, pintada, falena, cattleya, flowers, buques, girassois, cesto, hortensia, regador, balcony, palms, planter, mosaic, garden, ferns, cargo, tackle, catch, gull, marketday, tabby, citrus, lifebuoy, lantern, crabs, quay, bay, rig, wake, canopy, inland, encosta, mirante, restinga, coqueiral, amendoeira, mata, mangueira, mangas, cacho, epifita, ipes, florada, submata, pedras, bromelias, guaimbe, square, jardim, heliconia, anturio, faial, maranta, capela, portada, vitral, sino, terrace, ascent, waterfront, bicycle, delivery, scooter, helmet, valise, postcard, sign, signback, skiff, broadside, cormorant, flight, creel or rays")
 	shadowView := flag.String("shadow-view", "all", "debug lighting: all, raw, sun, sun-contact, local, ao or none")
 	painted := flag.Bool("painted", false, "use the original painted lane, timber and procedural rock materials")
 	reference := flag.Bool("reference", false, "full-rate 256px reflection probes, full-resolution atmosphere and MSAA 4x")
@@ -720,7 +737,11 @@ func Run() error {
 	if *width < 128 || *width > 7680 || *frames < 1 {
 		return fmt.Errorf("invalid dimensions or frame count")
 	}
-	opts := sceneOptions{enhanced: *enhanced, noGodRays: !*godRays, metrics: *metrics, captureFPS: *captureFPS, stage: stage, cinematic: cinematic, view: *view, shadowView: *shadowView, dry: *dry, calm: *calm, reference: *reference, painted: *painted, clock: clock}
+	if *out == "" && !explicit["sea-seed"] {
+		*seed = rand.Uint64()
+		fmt.Fprintf(os.Stderr, "Harbor sea seed %d\n", *seed)
+	}
+	opts := sceneOptions{seaSeed: *seed, enhanced: *enhanced, noGodRays: !*godRays, metrics: *metrics, captureFPS: *captureFPS, stage: stage, cinematic: cinematic, view: *view, shadowView: *shadowView, dry: *dry, calm: *calm, reference: *reference, painted: *painted, clock: clock}
 	cfg := opts.graphics(*aa, *af, *gi)
 	if !explicit["adaptive"] && *out == "" && !*reference && *capFPS > 0 {
 		*adaptive = stage == nil || stage.Adaptive

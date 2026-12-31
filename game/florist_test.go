@@ -173,7 +173,7 @@ func TestFloristBench(t *testing.T) {
 		{0, 0, .46, .72}, {0, -.71, .19, .42}, {0, .69, .47, .72}, {0, -.82, 0, .42},
 		{frontRow, .683, .025, .22}, {frontRow, .21, -.131, .05},
 	} {
-		h := s.rainHeight(b.origin[0]+q.dx, b.origin[2]+q.dz) - benchTop
+		h := s.rainHeight(b.origin[0]+q.dx, b.origin[2]+q.dz) - benchTop - walkLevel(b.origin[2], false)
 		if h < q.lo || h > q.hi {
 			t.Fatal("rain missed display", q, h)
 		}

@@ -164,6 +164,29 @@ func (g grove) birch(root vec, h float32) {
 	}
 }
 
+// Rounded broadleaf crowns cover the humid slopes above the roofs.
+// Three tufts lean out from a low fork and a fourth catches the sun.
+// The stem remains visible through gaps, even on the downhill side.
+func (g grove) canopy(root vec, h float32) {
+	h *= 1 - .82*lowBank(root[0], root[2]+coastZ)
+	a := g.r.Float64() * 2 * math.Pi
+	top := root.Add(groveDir(a).Mul(h * .105))
+	top[1] += h * .68
+	g.stem(root, top, h*.031, h*.008)
+	tint := blend(vec{.052, .145, .097}, vec{.223, .273, .083}, g.r.Float32())
+	for i := range 4 {
+		pos := top
+		if i < 3 {
+			pos = pos.Add(groveDir(a + float64(i)*2.094).Mul(h * (.215 + .095*g.r.Float32())))
+			pos[1] -= h * (.025 + .143*g.r.Float32())
+		} else {
+			pos[1] += .135 * h
+		}
+		size := h * (.27 + .112*g.r.Float32())
+		g.sprig(pos, size*1.34, size, tint.Mul(.71+.115*float32(i)))
+	}
+}
+
 // Build a tapered, wind-shaped trunk. Stagger the tiers, with the
 // lowest boughs swept down and the leading shoots held close at the tip.
 func (g grove) fir(root vec, h float32) {
@@ -217,7 +240,7 @@ func (g grove) fir(root vec, h float32) {
 }
 
 func (g grove) scrub(root vec, h float32) {
-	h *= understoryCover(root[0], root[2]+coastZ)
+	h *= understoryCover(root[0], root[2]+coastZ) * (1 - .76*lowBank(root[0], root[2]+coastZ))
 	x, z := root[0], root[2]+coastZ
 	warm := ease(.17 + .62*g.r.Float32() + .42*coastNoise(x*.28, z*.29))
 	c := blend(vec{.097, .188, .119}, vec{.31, .335, .076}, warm)
@@ -261,9 +284,21 @@ func (g grove) scrub(root vec, h float32) {
 // side of town. Each tree stays intact even when it spans a cell boundary.
 const groveCellSize = 32
 
-func (a shelf) acrossBay() bool { return a.z < -32 }
+func (a shelf) acrossBay() bool { return a.step != villageStep && a.z < -32 }
+
+// Keep the original planting origin and seed independent of offshore work.
+func (a shelf) upland() shelf {
+	if a.step == villageStep && a.z < -32 {
+		a.rows -= seabedRows
+		a.z = -14 - 64*villageStep
+		a.heights = a.heights[seabedRows*a.cols:]
+		a.sky = a.sky[seabedRows*a.cols:]
+	}
+	return a
+}
 
 func (a shelf) forest() []*gfx.MeshData {
+	a = a.upland()
 	if a.step > .3 {
 		return nil
 	}
@@ -281,9 +316,31 @@ func (a shelf) forest() []*gfx.MeshData {
 		return grove{mesh: m, r: r, distant: a.acrossBay() || root[2]+coastZ >= 38 || root[0]*root[0] > 42*42}
 	}
 	a.plantSites(
-		func(p vec, h float32) { at(p).birch(p, h) },
-		func(p vec, h float32) { at(p).fir(p, h*ridgeCover(p[0], p[2]+coastZ)) },
-		func(p vec, h float32) { at(p).scrub(p, h) },
+		func(p vec, h float32) {
+			g := at(p)
+			if !a.acrossBay() && p[2]+coastZ < 4 {
+				g.canopy(p, h*1.37)
+			} else {
+				g.birch(p, h)
+			}
+		},
+		func(p vec, h float32) {
+			g := at(p)
+			z := p[2] + coastZ
+			height := h * ridgeCover(p[0], z)
+			if g.distant || p[1] > 5.3 || z < 4 {
+				g.canopy(p, height*1.19)
+			} else {
+				g.fir(p, height)
+			}
+		},
+		func(p vec, h float32) {
+			g := at(p)
+			if p[2]+coastZ < 4 {
+				g.distant = true
+			}
+			g.scrub(p, h)
+		},
 	)
 	a.groundCover(at)
 	a.verge(at)
@@ -292,6 +349,7 @@ func (a shelf) forest() []*gfx.MeshData {
 
 // Keep placement independent of the random choices inside each crown.
 func (a shelf) plantSites(birch, fir, scrub func(vec, float32)) {
+	a = a.upland()
 	r := rand.New(rand.NewPCG(392, uint64(a.cols)))
 	// Sample trees and low brush independently. Use larger specimens on
 	// the hill behind the square than on the little islands across the bay.
@@ -314,6 +372,15 @@ func (a shelf) plantSites(birch, fir, scrub func(vec, float32)) {
 				y := a.heights[k]
 				if y < .06 || (x-16.8)*(x-16.8)+(z+56.2)*(z+56.2) < 10 || (z > 18 && z < 48 && x > -21 && x < 21) {
 					continue
+				}
+				if !a.acrossBay() {
+					clearance := float32(.2)
+					if trees {
+						clearance = 1.3
+					}
+					if !gardenSite(x, z, y, clearance) {
+						continue
+					}
 				}
 				dx := a.heights[k-reach] - a.heights[k+reach]
 				dz := a.heights[k-reach*a.cols] - a.heights[k+reach*a.cols]
@@ -397,12 +464,17 @@ func (a shelf) groundCover(at func(vec) grove) {
 		for i := 2; i < a.cols-2; i += 2 {
 			col, row := i+r.IntN(2), j+r.IntN(2)
 			x, z := a.x+float32(col)*a.step, a.z+float32(row)*a.step
+			// Reserve fine grass for the promenade. The new headlands
+			// use wider, more widely spaced clumps under the palms.
+			if z < 4 && (i%4 != 2 || j%4 != 2) {
+				continue
+			}
 			if z > 38 || (z > 18 && x > -21 && x < 21) || x*x > 42*42 {
 				continue
 			}
 			k := row*a.cols + col
 			y := a.heights[k]
-			if y < .085 {
+			if y < .085 || !gardenSite(x, z, y, 0) {
 				continue
 			}
 			dx := a.heights[k-1] - a.heights[k+1]
@@ -419,8 +491,8 @@ func (a shelf) groundCover(at func(vec) grove) {
 			root := vec{x, y - .087, z - coastZ}
 			g := at(root)
 			flower := mass > .15 && r.Float32() < .54
-			g.grass(a, root, h, flower)
-			if y < 2.15 || mass > .265 {
+			g.grass(a, root, h*(1-.64*lowBank(x, z)), flower)
+			if z >= 4 && (y < 2.15 || mass > .265) {
 				p := root.Add(groveDir(r.Float64() * 2 * math.Pi).Mul(.245))
 				p[1] = a.heightAt(p[0], p[2]+coastZ) - .064
 				if p[1] > .025 {

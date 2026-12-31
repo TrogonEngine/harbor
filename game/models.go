@@ -78,6 +78,24 @@ func (s *harbor) models(r *render.Renderer) error {
 		}
 	}
 	for i, part := range s.islands() {
+		if s.shelves[i].step == villageStep {
+			sand := splitStrand(part)
+			soft := takeSand(sand, "footprints", true)
+			if len(soft.Indices) > 0 {
+				var err error
+				if s.softBeach, err = r.CreateMesh(soft); err != nil {
+					return err
+				}
+				s.haulMarks()
+			}
+			s.shelves[i].tideDebris(sand)
+			if len(sand.Indices) > 0 {
+				var err error
+				if s.strand, err = r.CreateMesh(sand); err != nil {
+					return err
+				}
+			}
+		}
 		id, err := r.CreateMesh(part)
 		if err != nil {
 			return err
@@ -92,6 +110,9 @@ func (s *harbor) models(r *render.Renderer) error {
 		}
 	}
 	if err := s.loadTropicalTrees(r); err != nil {
+		return err
+	}
+	if err := s.loadBeachProps(r); err != nil {
 		return err
 	}
 	if err := s.loadRestinga(r); err != nil {
@@ -193,6 +214,7 @@ func (s *harbor) models(r *render.Renderer) error {
 		{&s.diffuser, turned("bell glass", 24, ring{.002, -.12}, ring{.04, -.113}, ring{.072, -.083}, ring{.084, -.035}, ring{.09, .069}, ring{.086, .105})},
 		{&s.guard, lanternGuard()},
 		{&s.kerb, kerbStone()},
+		{&s.road, streetSurface()},
 		{&s.grate, stormGrate()},
 		{&s.shutter, shutterSlats()},
 		{&s.gables, shopGables()},

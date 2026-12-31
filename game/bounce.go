@@ -25,7 +25,12 @@ func (s *harbor) buildBounceGeometry() {
 	slab := func(pos, half, color vec) {
 		add(mgl32.Translate3D(pos[0], pos[1], pos[2]).Mul4(mgl32.Scale3D(half[0], half[1], half[2])), color)
 	}
-	slab(vec{0, -.13, -2.4}, vec{6, .13, 16.8}, vec{.23, .22, .19})
+	// Fit the diffuse receiver to the grade, keeping its upper surface
+	// below the cobbles on the downhill side of each segment.
+	for i := range 14 {
+		z := float32(i)*2.4 - 19.2
+		slab(vec{0, roadLevel(z) - .13, z + 1.2}, vec{6, .13, 1.2}, vec{.23, .22, .19})
+	}
 	slab(vec{0, seaLevel - .2, -51}, vec{60, .2, 31.8}, vec{.025, .10, .12})
 	for i, o := range s.objects {
 		if o.Mesh != s.cube || o.MotionID != 0 || o.Material == s.glass {

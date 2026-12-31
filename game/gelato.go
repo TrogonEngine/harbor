@@ -167,6 +167,7 @@ func gelatoLights() *gfx.MeshData {
 }
 
 func (s *harbor) parkGelato() {
+	first, light := len(s.objects), len(s.lights)
 	c := &s.gelato
 	if c.body.mesh == 0 {
 		return
@@ -185,6 +186,7 @@ func (s *harbor) parkGelato() {
 	c.fabricIndex = len(s.objects)
 	s.add(c.valance, s.canvas, white, at(0, 0, 0), white, rot)
 	s.lights = append(s.lights, gfx.Light{Type: gfx.LightRect, Position: at(-.05, 1.861, .315), Direction: vec{0, -1, 0}, Width: 1.53, Height: .38, Intensity: 2.68, Range: 2.175, Color: vec{1, .84, .634}})
+	s.liftBlock(first, light, highStreet)
 }
 
 // The wind bends only the free hem. Pin the rib ends and leave the pole,
@@ -202,6 +204,7 @@ func (c *gelatoCart) breeze(objects []gfx.Instance, w weather.Wind) {
 	shear := mgl32.Ident4()
 	shear[4] = -.045 * load[0]
 	shear[6] = -.045 * load[2]
+	edge += fabric.Transform[13]
 	shear[12] = -edge * shear[4]
 	shear[14] = -edge * shear[6]
 	fabric.Transform = shear.Mul4(fabric.Transform)

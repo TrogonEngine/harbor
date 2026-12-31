@@ -6,7 +6,7 @@ func TestIslandRelief(t *testing.T) {
 	var s harbor
 	s.islands()
 	// Check the eroded surface, which also supports the trees and buildings.
-	bands := [][2]float32{{15, 22}, {25, 35}, {28, 40}, {31, 40}, {40, 55}}
+	bands := [][2]float32{{12, 16}, {19, 24}, {23, 31}, {20, 26}, {38, 48}}
 	if len(s.shelves) != len(bands) {
 		t.Fatalf("got %d terrain patches, want %d", len(s.shelves), len(bands))
 	}
@@ -23,12 +23,12 @@ func TestIslandRelief(t *testing.T) {
 		}
 	}
 	west, pass, east := s.seabed(-16, 57), s.seabed(0, 55), s.seabed(38, 18)
-	if west < 30 || west-pass < 8 || east-pass < 4 {
+	if west < 17 || west-pass < 7 || east-pass < 4 {
 		t.Errorf("ridge profile lost its saddle: west %.2f, pass %.2f, east %.2f", west, pass, east)
 	}
 	low, high := s.seabed(-9, 35.9), s.seabed(-13.4, 44.4)
 	t.Logf("village terraces: %.2f m, %.2f m", low, high)
-	if low < terraceY+1 || high-low < 3 {
+	if low < highStreet+terraceY+1 || high-low < 3 {
 		t.Errorf("village terraces too flat: %.2f, %.2f", low, high)
 	}
 	for _, h := range []float32{-.41, 0, .04} {

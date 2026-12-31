@@ -59,7 +59,7 @@ func (b Brush) Height(x, z float32) float32 {
 const DefaultPuddlePercent = 88
 
 func Default() Stage {
-	s := Stage{PuddleReflections: DefaultPuddlePercent / 100.0, ShoreRadius: 3, Weather: environment.Weather{Sky: "cycle", WindSpeed: 7.17, WindAngle: 1.28, FogScale: 1, Exposure: 1}, Hour: 17.25, DaySeconds: 36, WaveHeight: .151, Lamps: 1, Vegetation: .69, ReflectionSize: 1024, Quality: "high", Mooring: mgl32.Vec3{1.68, 0, -31}}
+	s := Stage{PuddleReflections: DefaultPuddlePercent / 100.0, ShoreRadius: 3, Weather: environment.Weather{Sky: "cycle", WindSpeed: 7.17, WindAngle: 1.28, FogScale: 1, Exposure: 1}, Hour: 17.25, DaySeconds: 36, WaveHeight: .151, Lamps: 1, Vegetation: .69, ReflectionSize: 1024, Quality: "high", Mooring: mgl32.Vec3{1.68, 0, -33}}
 	for side, sign := range []float32{-1, 1} {
 		for i, z := range []float32{6.1, .16, -5.22, -10.47, -15.94} {
 			x := sign * (2.35 + []float32{3.61, 3.46, 3.85, 3.53, 3.66}[(i+3*side)%5])

@@ -104,7 +104,7 @@ func TestBicycleRain(t *testing.T) {
 	s := harbor{}
 	for _, c := range []struct{ u, top float32 }{{basketX, 1.015}, {-.307, .983}, {rearAxle, .709}, {frontAxle, 1.015}, {.14, .002}} {
 		x, z := bikeX+c.u*bikeCos, bikeZ-c.u*bikeSin
-		if y := s.rainHeight(x, z); mgl32.Abs(y-.103-c.top) > .0001 {
+		if y := s.rainHeight(x, z); mgl32.Abs(y-pavementHeight(bikeX, bikeZ)-c.top) > .0001 {
 			t.Fatal(c, y)
 		}
 	}

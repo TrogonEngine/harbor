@@ -90,7 +90,7 @@ func TestCafeSetting(t *testing.T) {
 			t.Fatal("rain missed", pt)
 		}
 	}
-	if h.rainHeight(-walkHalf, 3.4) > .11 {
+	if h.rainHeight(-walkHalf, 3.4) > walkLevel(3.4, false)+.11 {
 		t.Fatal("cafe shelters the walkway")
 	}
 	plate := dessertPlate()

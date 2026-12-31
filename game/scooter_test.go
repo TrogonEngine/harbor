@@ -64,7 +64,7 @@ func TestParkedScooter(t *testing.T) {
 	} {
 		p := &h.scooter.body
 		x, z := scooterX+q.u*p.cos+q.v*p.sin, scooterZ-q.u*p.sin+q.v*p.cos
-		if y := h.rainHeight(x, z); y < q.lo || y > q.hi {
+		if y := h.rainHeight(x, z) - walkLevel(scooterZ, false); y < q.lo || y > q.hi {
 			t.Fatal("rain shelter", q, y)
 		}
 	}

@@ -91,16 +91,17 @@ func (q *quayPages) request(level, budget int) (virtualtexture.Stats, error) {
 // Keep the existing swell solver and hull sampling. The phase delay is
 // determined once from the same eroded shelves the player sees.
 func (s *harbor) bayDepths() (*render.Catchment, error) {
-	const n = 161
+	const n, step = 321, .5
 	origin := mgl32.Vec2{-80, -128}
 	cells := make([]render.WaterCell, n*n)
 	for j := range n {
 		for i := range n {
-			y := s.seabed(origin[0]+float32(i), origin[1]+float32(j))
+			y := s.waveBed(origin[0]+float32(i)*step, origin[1]+float32(j)*step)
 			cells[j*n+i] = render.WaterCell{Bed: y, Depth: max(0, seaLevel-y)}
 		}
 	}
-	return render.NewCatchment(origin, 1, n, cells)
+	s.breakwaters(origin, step, n, cells)
+	return render.NewCatchment(origin, step, n, cells)
 }
 
 func (s *harbor) prepareQuay(r *render.Renderer) error {
@@ -141,11 +142,11 @@ func (s *harbor) prepareQuay(r *render.Renderer) error {
 	}
 	// Only the road and landing accept these marks. In particular avoid
 	// compiling a decal variant for every shop, plant and ship material.
-	stone, panel, flight := s.stone, s.panel, s.flight
+	stone, road, flight := s.stone, s.road, s.flight
 	paving := func(d gfx.Decal) bool { return d.Material == id || d.Material == contact }
 	if err = r.SetDecalFilter(render.DecalFilter{
 		Projector: paving,
-		Receiver:  func(_ int, o gfx.Instance) bool { return o.Mesh == panel && o.Material == stone || o.Mesh == flight },
+		Receiver:  func(_ int, o gfx.Instance) bool { return o.Mesh == road && o.Material == stone || o.Mesh == flight },
 	}); err != nil {
 		return err
 	}
@@ -172,12 +173,15 @@ func runoffPixels() []byte {
 }
 
 func (s *harbor) quayDecals(p *gfx.FramePacket) {
-	p.Decals = append(p.Decals, s.garden.patches...)
+	for _, patch := range s.garden.patches {
+		patch.Transform[13] += streetLift(patch.Transform[12], patch.Transform[14], false)
+		p.Decals = append(p.Decals, patch)
+	}
 	if s.dampStone == 0 {
 		return
 	}
 	project := func(x, z, yaw, width, length, alpha float32) {
-		pose := mgl32.Translate3D(x, .002, z).Mul4(mgl32.HomogRotate3DY(yaw)).Mul4(mgl32.HomogRotate3DX(-math.Pi / 2)).Mul4(mgl32.Scale3D(width, length, .045))
+		pose := mgl32.Translate3D(x, streetLift(x, z, false)+.002, z).Mul4(mgl32.HomogRotate3DY(yaw)).Mul4(mgl32.HomogRotate3DX(-math.Pi / 2)).Mul4(mgl32.Scale3D(width, length, .045))
 		p.Decals = append(p.Decals, gfx.Decal{Transform: pose, Material: s.dampStone, Color: white.Vec4(alpha), MaxAngle: .68})
 	}
 	for _, obj := range s.cargo {
