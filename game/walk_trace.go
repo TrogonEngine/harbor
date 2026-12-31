@@ -40,6 +40,8 @@ type walkPassTimes struct {
 }
 
 type walkTiming struct {
+	// Packet is the engine frame ID. The walk's Frame counts extractions.
+	Packet                            uint64
 	Extract, Throttle, Encode, Submit walkSpan
 	// The remaining callback includes any pre-present pacing.
 	AfterSubmitNS int64
@@ -59,6 +61,7 @@ type walkTraceState struct {
 	marks                    [4]walkClock
 	next                     int
 	frame                    int
+	packet                   uint64
 	rows                     []walkTiming
 }
 
@@ -91,8 +94,10 @@ func (t *walkTraceState) stop() {
 	t.renderThread.close()
 }
 
-func (t *walkTraceState) beginExtract(frame int) {
-	t.frame, t.next = frame, 0
+func (t *walkTraceState) beginExtract(frame int, packet uint64) {
+	// A tickless update may reuse the front packet. The engine clock
+	// advances on that update even though the extraction count does not.
+	t.frame, t.packet, t.next = frame, packet, 0
 	t.extract[0] = t.gameThread.sample()
 }
 func (t *walkTraceState) endExtract() { t.extract[1] = t.gameThread.sample() }
@@ -100,7 +105,7 @@ func (t *walkTraceState) endExtract() { t.extract[1] = t.gameThread.sample() }
 var walkPhases = [...]string{"throttle", "encode", "submit", "submitted"}
 
 func (t *walkTraceState) probe(frame uint64, phase string) {
-	if frame != uint64(t.frame) || t.next >= len(t.marks) || walkPhases[t.next] != phase {
+	if t.frame == 0 || frame != t.packet || t.next >= len(t.marks) || walkPhases[t.next] != phase {
 		t.frame = 0
 		return
 	}
@@ -114,7 +119,7 @@ func (t *walkTraceState) take(frame int, drawn time.Time) *walkTiming {
 	}
 	t.frame = 0
 	m := &t.marks
-	v := walkTiming{Extract: between(t.extract[0], t.extract[1]), Throttle: between(m[0], m[1]),
+	v := walkTiming{Packet: t.packet, Extract: between(t.extract[0], t.extract[1]), Throttle: between(m[0], m[1]),
 		Encode: between(m[1], m[2]), Submit: between(m[2], m[3]), AfterSubmitNS: drawn.Sub(m[3].at).Nanoseconds()}
 	t.rows = append(t.rows, v)
 	return &t.rows[len(t.rows)-1]
@@ -128,6 +133,12 @@ func (t *walkTraceState) attachGPU(rows []walkInterval) {
 	}
 	timings := make(map[uint64]*walkPassTimes, len(t.samples))
 	for _, sample := range t.samples {
+		if _, seen := timings[sample.Frame]; seen {
+			// Multiple submissions used the same packet. A delayed
+			// timestamp cannot be assigned to a unique presentation.
+			timings[sample.Frame] = nil
+			continue
+		}
 		v := &walkPassTimes{TotalNS: sample.GPU.Nanoseconds(), Incomplete: sample.Incomplete}
 		if sample.TimingError != nil {
 			v.Error = sample.TimingError.Error()
@@ -147,9 +158,14 @@ func (t *walkTraceState) attachGPU(rows []walkInterval) {
 		}
 		timings[sample.Frame] = v
 	}
-	for _, row := range rows {
+	for i, row := range rows {
 		if row.Trace != nil {
-			row.Trace.GPU = timings[uint64(row.Frame)]
+			// Even a single result may be ambiguous if the other
+			// submission for a reused packet is still in flight.
+			if i+1 < len(rows) && rows[i+1].Frame == row.Frame {
+				continue
+			}
+			row.Trace.GPU = timings[row.Trace.Packet]
 		}
 	}
 	t.samples = nil

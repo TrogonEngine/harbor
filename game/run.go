@@ -197,7 +197,7 @@ func (s *harbor) Build(app *core.App) error {
 			}
 			report := s.surface.walk
 			if report != nil && report.trace != nil {
-				report.trace.beginExtract(s.frames + 1)
+				report.trace.beginExtract(s.frames+1, ctx.Time().Frame)
 			}
 			err := s.frame(pk.Back(), uint32(w), uint32(h), gfx.TargetSurface)
 			if report != nil && report.trace != nil {
