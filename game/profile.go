@@ -14,6 +14,7 @@ import (
 // Keep ordinary throughput measurements separate from synchronous GPU
 // timestamp reads. The latter serialize submissions and distort frame pacing.
 type captureProfile struct {
+	walk       *walkReport
 	intervals  []time.Duration
 	slowStages [3]time.Duration
 	slowCount  int
@@ -22,6 +23,7 @@ type captureProfile struct {
 	extract    time.Duration
 	readback   time.Duration
 	maps       render.ShadowCacheStats
+	culling    cullingProfile
 }
 
 // Keep the first missed deadlines without allocating or writing logs on
@@ -148,6 +150,9 @@ func (s *harbor) observePresent(stats window.Stats) {
 	if !s.lastFrame.IsZero() {
 		d := now.Sub(s.lastFrame)
 		s.surface.intervals = append(s.surface.intervals, d)
+		if report := s.surface.walk; report != nil {
+			report.record(stats, s.lastFrame, s.frames)
+		}
 		if d > time.Second/60 && !stats.LastAcquire.Before(s.lastFrame) && !stats.LastDraw.Before(stats.LastAcquire) && !now.Before(stats.LastDraw) {
 			p := &s.surface
 			stages := [3]time.Duration{stats.LastAcquire.Sub(s.lastFrame), stats.LastDraw.Sub(stats.LastAcquire), now.Sub(stats.LastDraw)}

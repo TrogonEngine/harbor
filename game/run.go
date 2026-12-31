@@ -111,6 +111,7 @@ func (s *harbor) prepareSurface(r *render.Renderer, win platform.Window) func() 
 				fmt.Printf("Lighting preparation %d frames in %s\n", initial.Frame, time.Since(start))
 			}
 			initial = nil
+			s.gcWindow.start()
 			return true, nil
 		}
 		if time.Since(start) > 2*time.Minute {
@@ -121,6 +122,10 @@ func (s *harbor) prepareSurface(r *render.Renderer, win platform.Window) func() 
 }
 
 func (s *harbor) Shutdown(*core.App) error {
+	if report := s.surface.walk; report != nil {
+		report.stop()
+	}
+	s.gcWindow.stop()
 	s.coastDetail.close()
 	var err error
 	if s.trikePages.binding != nil {
@@ -150,8 +155,35 @@ func (s *harbor) Build(app *core.App) error {
 		s.updateTitle(win)
 		w, h := win.FramebufferSize()
 		if s.duration > 0 && s.present != nil {
+			r := ctx.MustResource[gfx.Renderer]().(*render.Renderer)
+			if report := s.surface.walk; report != nil {
+				if !report.started {
+					if report.trace != nil {
+						if err := report.trace.start(r); err != nil {
+							s.frameErr = err
+							app.RequestQuit()
+							return
+						}
+					}
+					if err := report.start(); err != nil {
+						s.frameErr = err
+						app.RequestQuit()
+						return
+					}
+				}
+				report.shadow = r.GPUShadowStats()
+				report.camera = r.GPUInstanceStats()
+				report.maps = r.ShadowCacheStats()
+				if depth, ok := any(r).(interface{ ShadowDepthPasses() int }); ok {
+					report.depthPasses = depth.ShadowDepthPasses()
+				}
+				report.hasShadow = s.frames > 0
+			}
 			s.observePresent(s.present())
-			s.quality = ctx.MustResource[gfx.Renderer]().(*render.Renderer).AdaptiveStats()
+			s.quality = r.AdaptiveStats()
+			if s.frames > 0 {
+				s.surface.culling.observe(r)
+			}
 		}
 		if pk.Extract(ctx.Time()) && w > 0 && h > 0 {
 			// Preview the interval between fixed ticks. A fractional pose
@@ -163,7 +195,14 @@ func (s *harbor) Build(app *core.App) error {
 			if s.auto.pose != nil {
 				s.camera = s.auto.sample(ctx.Time().Alpha)
 			}
+			report := s.surface.walk
+			if report != nil && report.trace != nil {
+				report.trace.beginExtract(s.frames + 1)
+			}
 			err := s.frame(pk.Back(), uint32(w), uint32(h), gfx.TargetSurface)
+			if report != nil && report.trace != nil {
+				report.trace.endExtract()
+			}
 			s.clock, s.seconds, s.voyage, s.camera = clock, seconds, voyage, camera
 			if err != nil {
 				s.frameErr = err
@@ -538,6 +577,9 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 			}
 			time.Sleep(time.Millisecond)
 		}
+		if profile && i > 0 {
+			stats.culling.observe(r)
+		}
 		if options.metrics != "" {
 			monitor.observe(r.Stats(), r.VirtualShadowStats())
 			if n := r.GIWork().ProbeBudget; i > 0 && n > 0 {
@@ -590,6 +632,7 @@ func capture(output io.Writer, path string, width, frames int, options sceneOpti
 	}
 	caps := dev.Caps()
 	fmt.Printf("%v  %dx%d  %d instances\n", caps.String(), w, h, len(p.Instances))
+	stats.culling.report(output)
 	if d := r.Stats().Displacement; s.softBeach != 0 {
 		fmt.Printf("Sand contacts %d, displaced instances %d, triangles %d, waiting %d, flat %d\n", s.prints.serial, d.Instances, d.Triangles, d.Waiting, d.Flat)
 	}
@@ -639,6 +682,7 @@ func graphicsConfig(aa string, af int, reference, gi bool) render.Config {
 func Run() error {
 	metrics := flag.String("metrics", "", "write a new JSON frame-time and memory report alongside a PNG capture")
 	adaptive := flag.Bool("adaptive", false, "adapt live scene resolution to the GPU frame budget")
+	culling := flag.String("gpu-culling", "off", "instance and shadow visibility on the GPU (shadows, camera, both, off)")
 	stagePath := flag.String("stage", "", "saved Harbor stage (default assets/harbor.stage.json beside the executable)")
 	checkStage := flag.Bool("check-stage", false, "validate the packaged scene and exit without a GPU")
 	out := flag.String("out", "", "write a PNG, or use - to stream RGBA frames on stdout")
@@ -651,6 +695,10 @@ func Run() error {
 	vsync := flag.Bool("vsync", false, "wait for display refresh when rendering to a window")
 	capFPS := flag.Int("fps", 60, "surface frame rate cap (0 uncapped)")
 	duration := flag.Duration("duration", 0, "close after this much time in the scene")
+	walkPath := flag.String("walk-report", "", "write all timed presentation intervals to a new JSON file")
+	walkTrace := flag.String("walk-trace", "", "add diagnostic host or gpu timings to -walk-report using the live renderer")
+	walkCPU := flag.String("walk-cpu-profile", "", "write a separate diagnostic CPU profile during timed play")
+	gcDelay := flag.Duration("gc-window", 0, "defer percentage-based GC after Vulkan warmup for up to 30s, with a memory limit")
 	autowalk := flag.Bool("autowalk", false, "walk the lane, market, ferns, ascent, delivery, postcard, sobrados, galerias, subida, orla or pegadas route once in the window")
 	calm := flag.Bool("calm", false, "start with no local wind on sails and trees")
 	dry := flag.Bool("dry", false, "start without rain or standing water")
@@ -708,8 +756,17 @@ func Run() error {
 		}
 		cinematic = opts.cinematic && !explicit["view"] && !*autowalk
 	}
+	if *gcDelay < 0 || *gcDelay > maxGCWindow || (*gcDelay > 0 && *out != "") {
+		return fmt.Errorf("-gc-window needs a window and a duration between 0 and %s", maxGCWindow)
+	}
 	if *autowalk && *out != "" {
 		return fmt.Errorf("-autowalk is for a live window, captures already follow the selected route")
+	}
+	if *walkTrace != "" && (*walkPath == "" || *walkTrace != "host" && *walkTrace != "gpu") {
+		return fmt.Errorf("use -walk-trace host or gpu with -walk-report")
+	}
+	if (*walkPath != "" || *walkCPU != "") && (*out != "" || *duration <= 0 || (*walkPath != "" && *walkCPU != "")) {
+		return fmt.Errorf("use one of -walk-report or -walk-cpu-profile with a positive -duration and no -out")
 	}
 	if *metrics != "" && (*out == "" || *out == "-" || filepath.Clean(*metrics) == filepath.Clean(*out)) {
 		return fmt.Errorf("-metrics needs a separate PNG output")
@@ -743,6 +800,9 @@ func Run() error {
 	}
 	opts := sceneOptions{seaSeed: *seed, enhanced: *enhanced, noGodRays: !*godRays, metrics: *metrics, captureFPS: *captureFPS, stage: stage, cinematic: cinematic, view: *view, shadowView: *shadowView, dry: *dry, calm: *calm, reference: *reference, painted: *painted, clock: clock}
 	cfg := opts.graphics(*aa, *af, *gi)
+	if err := configureCulling(&cfg, *culling); err != nil {
+		return err
+	}
 	if !explicit["adaptive"] && *out == "" && !*reference && *capFPS > 0 {
 		*adaptive = stage == nil || stage.Adaptive
 	}
@@ -767,6 +827,16 @@ func Run() error {
 	s := opts.scene()
 	s.present = win.Stats
 	s.duration, s.title = *duration, clock.title()
+	if *walkPath != "" || *walkCPU != "" {
+		s.surface.walk = newWalkReport(*view, *seed, *culling, *duration, *capFPS, *walkCPU)
+		if *walkTrace != "" {
+			s.surface.walk.TraceMode = *walkTrace
+			s.surface.walk.trace = &walkTraceState{gpu: *walkTrace == "gpu", rows: make([]walkTiming, 0, cap(s.surface.walk.Intervals))}
+		}
+		defer s.surface.walk.stop()
+	}
+	s.gcWindow.duration = *gcDelay
+	defer s.gcWindow.stop()
 	if err := s.selectView(*view); err != nil {
 		return err
 	}
@@ -785,11 +855,20 @@ func Run() error {
 			return fmt.Errorf("no frames submitted")
 		}
 		stats := win.Stats()
+		if report := s.surface.walk; report != nil {
+			// The renderer has already shut down. Never duplicate the last
+			// known shadow counters for a later presentation.
+			report.hasShadow = false
+		}
 		s.observePresent(stats)
 		fmt.Printf("Surface %dx%d submitted %d presents %d VSync %t\n", stats.SurfaceW, stats.SurfaceH, s.frames, stats.Presents, *vsync)
 		s.surface.presentReport(os.Stdout)
+		s.surface.culling.report(os.Stdout)
 		if a := s.quality; a.Enabled {
 			fmt.Printf("Adaptive scale %.3f, GPU %s including GI %s, samples %d changes %d failures %d\n", a.Scale, a.LastGPU, a.LastGI, a.Samples, a.Changes, a.Failures)
+		}
+		if report := s.surface.walk; report != nil {
+			return report.finish(*walkPath, stats)
 		}
 	}
 	return nil
