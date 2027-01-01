@@ -2,6 +2,7 @@ package game
 
 import (
 	"math"
+	"math/rand/v2"
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/trogonengine/trogon/core/contracts/gfx"
@@ -35,10 +36,19 @@ func (s *harbor) windLoss() float32 {
 	if s.stage != nil && s.stage.Weather.WindSpeed == 0 {
 		return 1
 	}
-	phase := float64(s.seconds) * 2 * math.Pi / 9
-	lull := ease((float32(math.Sin(phase+.28*math.Sin(phase*1.25))) - .67) / .31)
+	// Local wind slackens in isolated, smoothly varying patches. Address
+	// each by time so pausing or recording at another frame rate is stable.
+	const span = 9.7
+	t := float64(s.seconds)
+	bucket := math.Floor(t / span)
+	rng := rand.New(rand.NewPCG(s.seaSeed^58, uint64(int64(bucket))))
+	width := 1.24 + 1.33*rng.Float64()
+	center := width + (span-2*width)*rng.Float64()
+	level := .27 + .72*rng.Float64()
+	distance := math.Abs(t - bucket*span - center)
+	lull := float32(level) * ease(float32(1-distance/width))
 	quiet := ease(s.quiet)
-	return quiet + (1-quiet)*lull*.91
+	return quiet + (1-quiet)*lull
 }
 func (s *harbor) wind() weather.Wind {
 	w := weather.Wind{Seconds: s.seconds}
@@ -144,7 +154,7 @@ const wakeInterval = sailingHz / 4
 
 func (v *passage) channel() (x, z float32, tangent mgl32.Vec2) {
 	sn, cs := math.Sincos(v.phase)
-	return -2 + 10.5*float32(sn), -41 + 4.3*float32(cs), mgl32.Vec2{10.5 * float32(cs), -4.3 * float32(sn)}
+	return -2 + 10.5*float32(sn), -42.35 + 2.95*float32(cs), mgl32.Vec2{10.5 * float32(cs), -2.95 * float32(sn)}
 }
 
 func (v *passage) advance(w weather.Wind) (float32, float32, mgl32.Vec2) {

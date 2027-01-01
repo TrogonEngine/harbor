@@ -32,8 +32,8 @@ github.com/trogonengine/platform v0.57.0-native.1 h1:sUSWCyi1A4KO0x7PZIf4qE7rF3l
 github.com/trogonengine/platform v0.57.0-native.1/go.mod h1:NP2n3HwKi9ntNuCVjreVQxeMHqf17NHgaLU1GJ4kDiE=
 github.com/trogonengine/shader v0.22.9-0.20261224184219-0667a3184d7b h1:2hhdOa8GRY6CtR4MIGpm4L1O6QlIVMN4LcyA6DySk1g=
 github.com/trogonengine/shader v0.22.9-0.20261224184219-0667a3184d7b/go.mod h1:tR5IY0cqL53eEB949soepbo3reE009/Xd/W7OEhY2cY=
-github.com/trogonengine/trogon v0.7.1-harbor.1 h1:0hXYZrGkXlEhKuNtcmGr4rKEbAxfDjbJn+b6wm2OAaM=
-github.com/trogonengine/trogon v0.7.1-harbor.1/go.mod h1:2TDWEza4l8PsumWaor3Mg4eopXk4LBaCcM4LZiGtfJg=
+github.com/trogonengine/trogon v0.7.2-0.20261231130017-d233d4d954ba h1:R8q7GD/7TqLty8XpA+rJvObbU80j7UvHLJVB/WXRA0M=
+github.com/trogonengine/trogon v0.7.2-0.20261231130017-d233d4d954ba/go.mod h1:2TDWEza4l8PsumWaor3Mg4eopXk4LBaCcM4LZiGtfJg=
 github.com/trogonengine/ui v0.0.0-20261224181037-f2d3c7070044 h1:VCy2G3TehnN6f7Ydc3m4ho+2laxVn/YDFL/ZHW2qlcI=
 github.com/trogonengine/ui v0.0.0-20261224181037-f2d3c7070044/go.mod h1:dHshumeBhFSvKHwar6O+NsNfBgu3XXWhhOON208go5k=
 github.com/trogonengine/ui/style v0.0.0-20261224003109-4bb281aba238 h1:hMxhemev+/VTF/2wbCJWVWAEF3rEmiGqZfP5EjyNpqo=

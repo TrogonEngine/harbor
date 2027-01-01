@@ -49,7 +49,7 @@ func TestRailGlassClearance(t *testing.T) {
 	m := postGlass()
 	for _, o := range h.objects {
 		p := o.Transform.Col(3).Vec3()
-		if mgl32.Abs(p[0]) != railX || mgl32.Abs(p[1]-sleeveHeight-pavementHeight(p[0], p[2])) > .001 {
+		if mgl32.Abs(p[0]) != railX || mgl32.Abs(p[1]+highStreet-sleeveHeight-pavementHeight(p[0], p[2])) > .001 {
 			t.Fatal("glass not on post", p)
 		}
 		for i := 0; i < len(m.Vertices); i += m.Format.Floats() {

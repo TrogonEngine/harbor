@@ -11,6 +11,10 @@ import (
 
 // Keep the mesh origin outside the street reflection probe.
 const coastZ = -78
+const villageStep = .28
+
+// Extend the height field below the sea without moving the tree grid.
+const seabedRows = 96
 
 // Each shelf holds the same heights used by the shoreline shader. Only
 // the visible part of the shelf needs triangles, including one submerged
@@ -79,6 +83,9 @@ func (s *harbor) islands() []*gfx.MeshData {
 				wx, wz := x+float32(i)*step, z+float32(j)*step
 				h := ridgeHeight(wx, wz, peaks)
 				h = highGround(wx, wz, h)
+				if step == villageStep {
+					h = coveHeight(wx, wz, h)
+				}
 				h = promenadeBank(wx, wz, villageBank(wx, wz, h))
 				if s.stage != nil {
 					for _, b := range s.stage.Sculpt {
@@ -125,9 +132,9 @@ func (s *harbor) islands() []*gfx.MeshData {
 		summit{22, -122, 21, 15, .34, 12},
 		summit{46, -130, 30, 22, -.17, 19},
 		summit{76, -114, 42, 19, -.1, 13})
-	// The market sits in a saddle. Leave space between the two spurs
-	// for the quay, the square and its retaining walls.
-	add(-63, -14, .28, 451, 342,
+	// Extend the village shelf by 64 rows into the bay. Keep the
+	// inland samples aligned with the original trees and buildings.
+	add(-63, -14-(64+seabedRows)*villageStep, villageStep, 451, 342+64+seabedRows,
 		summit{-35, 18, 21, 23, .06, 9.6},
 		summit{-26, 42, 24, 24, .27, 14.1},
 		summit{-11, 51, 23, 19, .11, 10.7},
@@ -151,7 +158,9 @@ func (a shelf) mesh(m *gfx.MeshData) {
 		for i := 1; i < w-1; i++ {
 			k := j*w + i
 			x, y, z := a.x+float32(i)*a.step, a.heights[k], a.z+float32(j)*a.step
-			if y < -1.15 && max(a.heights[k-1], a.heights[k+1], a.heights[k-w], a.heights[k+w], a.heights[k-w-1], a.heights[k+w+1]) < -.74 {
+			// Keep a submerged apron under all translucent water. A shallow
+			// cutoff exposes the sawtooth edge of the last row of triangles.
+			if y < seaLevel-4.2 && max(a.heights[k-1], a.heights[k+1], a.heights[k-w], a.heights[k+w], a.heights[k-w-1], a.heights[k+w+1]) < seaLevel-3.1 {
 				continue
 			}
 			dx, dz := a.heights[k+1]-a.heights[k-1], a.heights[k+w]-a.heights[k-w]
@@ -173,6 +182,9 @@ func (a shelf) mesh(m *gfx.MeshData) {
 			dry := ease(.28 + .67*coastNoise(x*.21+8, z*.16) + .44*patch + .38*grain)
 			canopy := blend(vec{.029, .064, .039}, vec{.112, .10, .039}, dry).Mul(.91 + .24*patch + .25*grain)
 			c := stone.Mul(1 - green).Add(canopy.Mul(green))
+			if a.step == villageStep {
+				c = beachColor(x, y, z, slope[1], grain, patch, c)
+			}
 			// Litter sits in the shade of the rosettes and large leaves.
 			if y > .04 {
 				cover := 1 - understoryCover(x, z)
@@ -183,7 +195,13 @@ func (a shelf) mesh(m *gfx.MeshData) {
 				cover := (a.heights[k-r] + a.heights[k+r] + a.heights[k-r*w] + a.heights[k+r*w] - 4*y) / (4 * float32(r) * a.step)
 				c = c.Mul(min(1.24, max(.45, 1-.69*cover)))
 			}
-			c = c.Mul((.26 + .74*ease((y+.38)*2.1)) * (.28 + .79*a.sky[k]))
+			exposure := .26 + .74*ease((y+.38)*2.1)
+			if a.step == villageStep && z < -12 && y < .24 {
+				// Wet and submerged sand share the same exposure at the
+				// waterline. Beyond it, attenuate light along the water column.
+				exposure = beachExposure(y)
+			}
+			c = c.Mul(exposure * (.28 + .79*a.sky[k]))
 			ids[k] = uint32(len(m.Vertices)/gfx.MeshExtraVertexFloats) + 1
 			m.Vertices = append(m.Vertices, x, y, z-coastZ, n[0], n[1], n[2], x, z, t[0], t[1], t[2], -1, 0, 0, c[0], c[1], c[2], 1)
 			nw, sw, se, ne := ids[k-w-1], ids[k-1], ids[k], ids[k-w]
@@ -294,6 +312,30 @@ func (s *harbor) coastalMaterial(r *render.Renderer) error {
 		k := 3 + 4*i
 		g.Nodes = append(g.Nodes, gfx.PixelNode{Op: "vertex_" + c[:1]}, gfx.PixelNode{Op: "base_" + c[:1]}, gfx.PixelNode{Op: "multiply", Inputs: []int{k, k + 1}}, gfx.PixelNode{Op: "multiply", Inputs: []int{2, k + 2}})
 		g.Outputs["glow."+c] = len(g.Nodes)
+	}
+	sand, err := beachFinish()
+	if err != nil {
+		return err
+	}
+	beachMaps, err := sand.Upload(r)
+	if err != nil {
+		return err
+	}
+	s.sand, err = r.CreateMaterial(&gfx.MaterialDesc{
+		Label: "tide-washed sand", Surface: tidalSurface(), Textures: beachMaps,
+		Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: 1, NormalScale: .72},
+	})
+	if err != nil {
+		return err
+	}
+	soft := tidalSurface()
+	soft.Trail = &gfx.TrailSurface{Depth: .088, Relief: true, Tint: vec{.68, .63, .57}, Roughness: .72, Wetness: .13}
+	s.softMaterial, err = r.CreateMaterial(&gfx.MaterialDesc{
+		Label: "loose beach sand", Surface: soft, Textures: beachMaps,
+		Params: gfx.MaterialParams{BaseColor: white.Vec4(1), Roughness: 1, NormalScale: .72},
+	})
+	if err != nil {
+		return err
 	}
 	s.cliff, err = r.CreateMaterial(&gfx.MaterialDesc{Label: "granite and forest", Surface: g, Textures: maps, Params: gfx.MaterialParams{BaseColor: white.Mul(brightness).Vec4(1), Roughness: 1}})
 	return err

@@ -23,7 +23,8 @@ const (
 var squarePalms = [...]vec{{-5.11, 6.22, 20.51}, {5.26, 7.4, 19.52}, {6.45, 5.57, 21.8}, {-11.86, 7.84, 22.6}, {10.8, 6.3, 25.9}}
 
 func (s *harbor) inland() {
-	s.box(s.slate, timber, vec{0, -.94, 25.68}, vec{24, .928, 15})
+	s.box(s.slate, timber, vec{0, highStreet/2 - .94, 25.68}, vec{24, .928 + highStreet/2, 15.98})
+	first, light := len(s.objects), len(s.lights)
 	s.squareBase = len(s.objects)
 	s.stairway()
 	s.stairLights()
@@ -68,6 +69,7 @@ func (s *harbor) inland() {
 		s.add(s.trunk, s.bark, timber, base, vec{.85, p[1] / 7, .85}, r)
 		s.add(s.crown, s.leaf, vec{.192, .302, .085}, base.Add(vec{0, p[1], 0}), vec{2.45, 2.58, 2.45}, r)
 	}
+	s.liftBlock(first, light, highStreet)
 	// The nearest pair frame the stairway. Set the rest further up
 	// the slope so they break the skyline at different depths.
 	for i, h := range []vec{{-8.38, 5.72, 13.54}, {8.67, 3.49, 14.38}, {-7.95, 3.9, 24}, {8.58, 5.11, 26.33},
@@ -94,9 +96,9 @@ func (s *harbor) hillsideHouse(x, z, height float32, i int) {
 	paint := [...]vec{{.047, .205, .162}, {.119, .228, .246}, {.17, .237, .192}, {.32, .106, .062}}
 	wash, accent := wall[i%len(wall)], paint[i%len(paint)]
 	w := float32(2.08 + .105*float32(i%4))
-	y := float32(0)
+	y := highStreet
 	if z > landingZ {
-		y = terraceY
+		y = highStreet + terraceY
 	}
 	for _, dx := range []float32{-w, 0, w} {
 		y = max(y, s.seabed(x+dx, z)+.08)

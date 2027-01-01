@@ -1,7 +1,6 @@
 package game
 
 import (
-	"embed"
 	"fmt"
 	"image"
 	"image/draw"
@@ -11,9 +10,6 @@ import (
 	"github.com/trogonengine/trogon/render"
 	"github.com/trogonengine/trogon/render/surfaces"
 )
-
-//go:embed art/*.png art/scans/*.jpg art/quay/*.mesh art/quay/*.tex
-var artwork embed.FS
 
 func paintedPanel(r *render.Renderer, name string, size int, glow float32) (gfx.MaterialID, error) {
 	f, err := artwork.Open("art/" + name + ".png")

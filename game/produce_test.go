@@ -78,7 +78,8 @@ func TestProduceCamera(t *testing.T) {
 		if math.IsNaN(float64(aim.Len())) || aim[0] < .50 || eye.Sub(prev).Len() > .013 {
 			t.Fatal("discontinuous produce view", i, eye, aim)
 		}
-		if i == 180 && eye[2] > -3 || i == 540 && eye[2] < -2 || i == 360 && eye[0] < 4.79 {
+		along := eye[2] - (-3 + .55 + fruitOffset)
+		if i == 180 && along > -.67 || i == 540 && along < .67 || i == 360 && eye[0] < 4.79 {
 			t.Fatal("missed shelf position", i)
 		}
 		if i == 720 && (eye.Sub(start).Len() > .0001 || aim.Sub(dir).Len() > .0001) {
@@ -92,7 +93,7 @@ func TestProduceLightClearsShelf(t *testing.T) {
 	h := harbor{shops: [4]gfx.MaterialID{1, 2, 3, 4}, market: [4]gfx.MaterialID{5, 6, 7, 8}}
 	h.populate()
 	light := h.lights[h.stops[1].window]
-	if light.Type != gfx.LightRect || !light.Shadows || light.Direction[1] >= 0 || light.Position[1]-.5*light.Height < shelfTop+.42 {
+	if light.Type != gfx.LightRect || !light.Shadows || light.Direction[1] >= 0 || light.Position[1]-.5*light.Height-walkLevel(-3, false) < shelfTop+.42 || mgl32.Abs(light.Position[2]-(-3+.55+fruitOffset)) > .001 {
 		t.Fatal("fruit inside the window emitter", light)
 	}
 }

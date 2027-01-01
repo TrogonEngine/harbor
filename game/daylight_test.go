@@ -265,7 +265,7 @@ func TestClockControlsAndView(t *testing.T) {
 	for _, name := range []string{"marujo", "breakfast", "esplanada", "torra"} {
 		tap(platform.KeyF)
 		eye, _ := h.cameraPose()
-		if h.camera != viewpoints[name] || h.followWake || h.cinematic || (name != "torra" && eye[1] > 1.2) {
+		if h.camera != viewpoints[name] || h.followWake || h.cinematic || (name != "torra" && eye[1]-walkLevel(eye[2], false) > 1.2) {
 			t.Fatal("wrong cafe view", name, eye)
 		}
 	}
@@ -277,7 +277,7 @@ func TestClockControlsAndView(t *testing.T) {
 	for _, name := range []string{"livraria", "caravela", "atlas", "globo"} {
 		tap(platform.KeyO)
 		eye, _ := h.cameraPose()
-		if h.camera != viewpoints[name] || h.followWake || h.cinematic || h.auto.pose != nil || eye[1] < 1 || eye[1] > 1.5 {
+		if h.camera != viewpoints[name] || h.followWake || h.cinematic || h.auto.pose != nil || eye[1]-walkLevel(eye[2], false) < 1 || eye[1]-walkLevel(eye[2], false) > 1.5 {
 			t.Fatal("wrong bookshop view", name, eye)
 		}
 	}
@@ -311,7 +311,7 @@ func TestClockControlsAndView(t *testing.T) {
 	for _, name := range []string{"flowers", "buques", "girassois", "cesto", "hortensia", "regador"} {
 		tap(platform.KeyE)
 		eye, _ := h.cameraPose()
-		if h.camera != viewpoints[name] || h.followWake || h.cinematic || (name != "torra" && eye[1] > 1.2) {
+		if h.camera != viewpoints[name] || h.followWake || h.cinematic || (name != "torra" && eye[1]-walkLevel(eye[2], false) > 1.2) {
 			t.Fatal("wrong florist view", name, eye)
 		}
 	}
@@ -420,7 +420,7 @@ func TestShopfrontLighting(t *testing.T) {
 				}
 			}
 			for _, l := range p.Lights[g.light:g.endLight] {
-				if l.Type == gfx.LightPoint && l.Position[1] == 1.83 {
+				if l.Type == gfx.LightPoint && mgl32.Abs(l.Position[1]-walkLevel(float32(7-5*(i%5)), false)-1.83) < .0001 {
 					spill++
 					if !open || l.Shadows || l.Intensity != .24*want {
 						t.Fatal("incorrect spill at", i, hour, l)

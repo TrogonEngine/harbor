@@ -45,7 +45,9 @@ func TestAuthoredHarbor(t *testing.T) {
 	if err := s.frame(&p, 320, 180, gfx.TargetOffscreen); err != nil {
 		t.Fatal(err)
 	}
-	if p.Views[0].View != a.Camera[1].View() || p.Environment.Climate.Rain <= 0 || !p.Instances[s.groups[6].first].ReflectInWater {
+	shot := a.Camera[1]
+	shot.Eye[1] += streetLift(shot.Eye[0], shot.Eye[2], true)
+	if p.Views[0].View != shot.View() || p.Environment.Climate.Rain <= 0 || !p.Instances[s.groups[6].first].ReflectInWater {
 		t.Fatal("camera, rain or reflection missing")
 	}
 }

@@ -116,17 +116,17 @@ func TestHarborRainShelter(t *testing.T) {
 		}
 		// The canvas sags 32 mm below the straight line between the
 		// supports. Check the middle of the cloth and the open pavement.
-		want := edge[1] + .334*awningDepth/2 - .032
+		want := edge[1] + walkLevel(edge[2], false) + .334*awningDepth/2 - .032
 		if y := h.rainHeight(edge[0]+sign*awningDepth/2, edge[2]); y < want-.0001 || y > want+.0001 {
 			t.Fatalf("rain misses awning %v, got %v, want %v", edge, y, want)
 		}
-		if y := h.rainHeight(edge[0]-sign*.05, edge[2]); y > .11 {
+		if y := h.rainHeight(edge[0]-sign*.05, edge[2]); y > .11+walkLevel(edge[2], false) {
 			t.Fatalf("shelter extends beyond awning %v, got %v", edge, y)
 		}
 	}
 	for _, side := range []float32{-1, 1} {
 		for _, z := range palmRows {
-			if h.rainHeight(side*palmX, z) < 7.5 || h.rainHeight(side*palmX, z+.48) != .261 || h.rainHeight(side*palmX, z+.3) != .197 {
+			if h.rainHeight(side*palmX, z) < 7.5+walkLevel(z, false) || h.rainHeight(side*palmX, z+.48) != walkLevel(z, false)+.261 || h.rainHeight(side*palmX, z+.3) != walkLevel(z, false)+.197 {
 				t.Fatal("rain passed through a palm bed", side, z)
 			}
 		}
@@ -141,7 +141,7 @@ func TestHarborRainShelter(t *testing.T) {
 		if err := h.frame(&p, 640, 360, gfx.TargetOffscreen); err != nil {
 			t.Fatal(err)
 		}
-		if h.rainHeight(-5.55, -3) < 2.5 || h.rainHeight(5.55, -13) < 2.5 || h.rainHeight(-5.55, 2) > .11 {
+		if h.rainHeight(-5.55, -3) < 2.5+walkLevel(-3, false) || h.rainHeight(5.55, -13) < 2.5 || h.rainHeight(-5.55, 2) > .11+walkLevel(2, false) {
 			t.Fatal("awning coverage")
 		}
 		if len(p.Billboards) < 100 {
@@ -170,7 +170,7 @@ func TestHarborLampOrigins(t *testing.T) {
 	bulbs, lanterns, festoons, posts := 0, 0, 0, 0
 	for _, obj := range h.objects {
 		pos := obj.Transform.Col(3).Vec3()
-		if (obj.Material != h.lamp && obj.Material != h.opal) || pos[2] < -18 {
+		if (obj.Material != h.lamp && obj.Material != h.opal) || pos[2] < -19.5 {
 			continue
 		}
 		if obj.Mesh == h.festoon {
@@ -194,8 +194,8 @@ func TestHarborLampOrigins(t *testing.T) {
 	if posts != 6 || festoons != 40 {
 		t.Fatalf("unexpected rail lights or festoon bulbs: %d, %d", posts, festoons)
 	}
-	if lanterns != 19 {
-		t.Fatalf("expected 10 doorway, 4 side entrance, 4 square and 1 central lantern, got %d", lanterns)
+	if lanterns != 23 {
+		t.Fatalf("expected 10 doorway, 4 side entrance, 4 beach, 4 square and 1 central lantern, got %d", lanterns)
 	}
 	if bulbs != 4*15+8+7 {
 		t.Fatalf("expected 60 string bulbs, 8 sign lamps and 7 downlights, got %d", bulbs)
@@ -266,7 +266,7 @@ func TestHarborShadowCoverage(t *testing.T) {
 			case gfx.LightSpot:
 				switch {
 				case l.Direction[1] > 0:
-					if l.Color[1] <= l.Color[2] || l.Color[1] <= l.Color[0] || l.Position[1] > .3 {
+					if l.Color[1] <= l.Color[2] || l.Color[1] <= l.Color[0] || l.Position[1]-walkLevel(l.Position[2], false) > .3 {
 						t.Fatalf("invalid palm uplight %+v", l)
 					}
 					palms++
@@ -274,7 +274,7 @@ func TestHarborShadowCoverage(t *testing.T) {
 					lanterns++
 				case l.Direction[2] != 0:
 					signs++
-				case l.Position[1] > 3:
+				case l.Position[1]-walkLevel(l.Position[2], false) > 3:
 					strings++
 				default:
 					pendants++

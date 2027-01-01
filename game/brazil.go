@@ -41,6 +41,12 @@ var tropicalSites = [...]hillsideTree{
 	{goldenIpe, 30.52, 11.52, 4.56, .56},
 	{pinkIpe, 21.4, 21.96, 4.2, -1.64},
 	{mangoTree, 24.04, 25.04, 4.06, -.86},
+	{mangoTree, -13.35, -3.2, 5.61, .45},
+	{goldenIpe, -16.27, -8.90, 5.41, -.72},
+	{pinkIpe, -24.04, -11.66, 5.1, 1.94},
+	{mangoTree, 12.91, -10.64, 4.26, 2.46},
+	{pinkIpe, 14.18, -2.36, 5.72, .98},
+	{goldenIpe, 23.43, -10.99, 5.32, 1.8},
 }
 
 type treeModel struct {

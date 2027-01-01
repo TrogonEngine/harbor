@@ -62,7 +62,7 @@ func gardenFinish(r *render.Renderer, desc *gfx.MaterialDesc) error {
 		p.Roughness = .83
 	case "barro":
 		p.NormalScale = 1.15
-	case "anturio", "maranta", "bastao":
+	case "anturio", "maranta", "bastao", "leque", "clusia", "salsa":
 		desc.Wind.Bend = .046
 		p.NormalScale = .79
 		if desc.Label == "anturio" {

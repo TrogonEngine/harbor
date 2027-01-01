@@ -2,7 +2,7 @@
 
 Walk down the rainy market street. Approach the café on the left, cross to the fruit stall on the right, then visit the florist on the left. The window and overhead lamp brighten as you approach each stop. After the third, the rain eases and the sun brightens over the quay.
 
-Press **0** for the view from the water. Press it again to fly over the bay, then cycle through the ridges, chapel, channel, lighthouse and waterfront. The village climbs two terraces beneath a 34-metre summit.
+At the bottom of the street, turn left or right to walk along the sand. Press **Backspace** to look back at your footprints during an eight-second walk. **R** resets the player tracks. **Tab** starts a 12-second walk from the beached canoe to the market. Press **0** to cycle through the island, cove, beach, canoe, tideline, granite outcrop and coast, then fly over the bay and inspect the ridges, chapel, channel, lighthouse and waterfront. The village climbs two terraces under a wooded ridge with a low saddle behind the chapel.
 
 Press **8** to inspect the two-sided clock outside Louça do Cais, its cast brass housing, the iron balcony panels and the carved shopfronts. The hands follow the daylight controls on both sides of the clock. Press **9** for a twelve-second walk past the pottery shop and café.
 
@@ -12,7 +12,7 @@ At the quay, a cargo tricycle carries oranges for the fruit stall. A gull perche
 
 A cormorant takes off from the rowing boat, circles the bay and lands back on the moving seat. Press **Y** to follow its flight and **Y** again to return to your walking position. A canvas fishing bag sits on the stern seat. Press **K** for the view from the quay. Press **I** to cycle through the broadside, the bird and the bag. Press it once more to resume walking.
 
-The street has a 5.17 m central lane between curbs and two raised sidewalks. The player can move up to 4.33 m either side of the centreline, with clearance around ten round palm beds. The walk from the quay to the upper terrace is 40.51 m. A green spotlight inside each stone planter lights the palm trunk after sunset.
+The street climbs 2.64 m from the quay to the square. Each sidewalk has four short flights of steps with level shop entrances. Press **Enter** for a 14-second walk uphill. The street has a 5.17 m central lane between curbs and two raised sidewalks. The player can move up to 4.33 m either side of the centreline, with clearance around ten round palm beds. The walk from the quay to the upper terrace is 40.51 m. A green spotlight inside each stone planter lights the palm trunk after sunset.
 
 At the café, Marujo, a Portuguese water dog in a red neckerchief, rests between the planter and the bentwood chair. Each place at the table has an espresso with a blue floral design and a pastel de nata on a turquoise plate. A small turquoise vase holds a bunch of marigolds. Press **F** for the dog, the breakfast setting, the terrace and the café window. The fourth view moves along the glass past the grinder, copper espresso machine and painted coffee pot. A fifth press restores your walking position.
 
@@ -32,6 +32,15 @@ Press **U** to see the bakery, bicycle, fruit crates and greengrocer. Press agai
 
 | View | Command |
 | --- | --- |
+| Cove and village | `go run ./harbor -view enseada -hour 15.56 -dry` |
+| Western beach | `go run ./harbor -view praia -hour 16.05 -dry` |
+| Walk from the beach | `go run ./harbor -view orla -autowalk -hour 15.75 -dry` |
+| Footprints | `go run ./harbor -view pegadas -autowalk -hour 15.56 -dry` |
+| Shoreline | `go run ./harbor -view areia -hour 15.56 -dry` |
+| Fishing canoe | `go run ./harbor -view canoa -hour 15.75 -dry` |
+| Tidal ledges | `go run ./harbor -view costao -hour 10.31 -dry` |
+| Refracted sunlight | `go run ./harbor -view recife -hour 15.56 -dry` |
+| Coast | `go run ./harbor -view costa -hour 10.21 -dry` |
 | Island from the sea | `go run ./harbor -view ilha -hour 15.82 -dry` |
 | Fly across the bay | `go run ./harbor -view voo -hour 15.82 -dry` |
 | Louça do Cais | `go run ./harbor -view galeria -hour 15.33 -dry` |
@@ -143,9 +152,9 @@ The parked delivery bicycle sits between the first two palms on the bakery side.
 
 Use `go run ./harbor -view mosaic -dry -hour 15.75` to look down the stone path beside the palms. The `planter` view looks across a single bed. Try `-view palms -hour 18.5` to see the uplights on the bark at dusk.
 
-Use Go 1.27.1 and the private Trogon v0.7.1-harbor.1 build based on v0.7.0. For the private build, run `go run .` from this repository. Its local `go.work` selects the SDK in `../output/harbor/fullhd/trogon/v0.7.1-harbor.1`. To run the `./harbor` examples from the parent directory, first set `export GOWORK="$PWD/harbor/go.work"`. To reproduce the release without a workspace, use the file proxy and isolated module cache described in the release folder.
+Use Go 1.27.1. Run `go run .` from this repository. The player and Studio pin the same Trogon revision in their respective module files.
 
-The [player](main.go) runs the [game](game) with its embedded art. It needs the core, physics, and rendering modules. The optional [Studio integration](studio) has its own Go module. Both programs read the same [stage data](stage).
+The [player](main.go) runs the [game](game) with embedded art by default. [Steam exports](#steam-exports) load the same art from external packs. The player needs the core, physics, and rendering modules. The optional [Studio integration](studio) has its own Go module. Both programs read the same [stage data](stage).
 
 Run `go run ./harbor -view shopfront -hour 18.6` for a close view of the bakery entrance. Compare it at `-hour 10`. The door has an arched fanlight, a curtained recess and raised wooden panels. Light from the five occupied entrances follows the clock. Clear panes reflect the local probe more strongly at shallow angles. They use the renderer’s `THIN_GLASS` feature and leave the view through the glass undistorted.
 
@@ -160,6 +169,7 @@ The packaged game enables indirect daylight and adaptive resolution for capped w
 | Key | Action |
 | --- | --- |
 | W A S D | Walk |
+| Enter | Walk uphill from the quay to the square. Move or turn to take control. |
 | Left and right arrows | Turn |
 | Up and down arrows | Look up or down |
 | J | Take a ten-second walk past the bakery. The camera turns around the parked bicycle. Move or turn to take control. |
@@ -232,13 +242,34 @@ The [release guide](https://github.com/TrogonEngine/trogon/blob/main/packaging/R
 
 The files contain the built-in stage. Studio exports are separate.
 
+### Steam exports
+
+From the Harbor repository, export the saved Studio scene with the Steam profile. Use the packager in the adjacent Trogon checkout if your pinned SDK predates this profile. Choose new output paths for each build.
+
+```sh
+go run ./studio -steam -target linux-amd64 -packager ../trogon/packaging/desktop.py -export Harbor-linux.zip
+go run ./studio -steam -target windows-amd64 -packager ../trogon/packaging/desktop.py -export Harbor-windows.zip
+python3 -B ../trogon/packaging/steam.py Harbor-linux.zip Harbor-windows.zip upload \
+  --no-steam-api --app "$APP_ID" --depot "linux-amd64=$LINUX_DEPOT" --depot "windows-amd64=$WINDOWS_DEPOT"
+upload/content/linux-amd64/Harbor -check-stage
+```
+
+Set the three IDs from Steamworks before staging. This prepares local files and an `app_build.vdf` for SteamCMD. Harbor uses Steam for distribution and runs without the Steam API library. Keep `assets/` beside the executable. The `-check-stage` command checks the scene and every pack entry without opening a window.
+
+The [exporter](internal/artpack/build.go) keeps the original baked meshes, texture blocks and mipmaps together by feature. The seven packs cover the quay, market, village, garden, coast, painted atlases and surface scans. The ZIPs are local inputs to the staging tool. SteamPipe handles compression during delivery and restores the packs at install time. Harbor [reads individual entries](internal/artpack/read.go) without extracting a second copy on first launch.
+
+Run `go test -tags=trogon_build_steam ./game` to exercise the scene tests with packs and compare every file against its source.
+
 ## Automatic walks
+
+For a repeatable timing run, add `-sea-seed 0 -duration 10s` to a windowed walk. The optional `-gc-window 12s` defers percentage-based garbage collection once, after Vulkan finishes preparing the lighting. The Go runtime can still collect under memory pressure. The temporary soft limit is the smaller of the existing limit and current Go memory use plus 256 MiB. The original settings return on timeout or shutdown. The default is off, the maximum duration is 30 seconds, and file captures do not support this option.
 
 Use `-autowalk` to follow a capture route once in the live window. The player moves at 60 simulation ticks per second. The camera also samples the path between ticks when the display runs faster. The same shop triggers and plant contacts apply as on foot. Take over at any point with **WASD** or the arrow keys. **1**, **2**, **B**, **C**, **E**, **F**, **I**, **K**, **M**, **O**, **Q**, **U**, **V**, **X**, **Y** and **Z** stop the walk and switch cameras. **R** returns to the start. At the end of a route you can keep exploring.
 
 | Run from the workspace root | Route |
 | --- | --- |
 | `go run ./harbor -autowalk` | Follow the centre of the street for 12 seconds. |
+| `go run ./harbor -autowalk -view subida -dry -hour 15.82` | Climb 2.64 m from the quay to the square. Press Enter to replay the walk. |
 | `go run ./harbor -autowalk -view galerias -dry -hour 15.33` | Approach the clock from the square and continue to the café. |
 | `go run ./harbor -autowalk -view sobrados -dry -hour 10.1` | Walk from the bakery corner along the street. |
 | `go run ./harbor -autowalk -view postcard -dry -calm -hour 14.25` | Walk in an arc beside the scooter over seven seconds. |
@@ -248,6 +279,33 @@ Use `-autowalk` to follow a capture route once in the live window. The player mo
 | `go run ./harbor -autowalk -view ferns -calm -dry -hour 9` | Brush past the first planter and step back over 6 seconds. |
 
 Add `-duration 19s` to the market command to close the window after the walk and print presentation timings. The timer starts with the first submitted scene. For PNG and video output, omit `-autowalk`. Captures already use the route selected by `-view` and set its length with `-frames`.
+
+### Frame reports
+
+To record every interval after lighting warm-up, run this command from the Harbor repository.
+
+```sh
+go run . -view delivery -autowalk -dry -hour 13.7 -sea-seed 0 -duration 10s \
+  -width 1920 -aa taa -adaptive=false -gpu-culling shadows -walk-report delivery.json
+```
+
+Choose a new filename for each run. The report includes time spent acquiring, drawing and presenting, the camera position, the longest streak above 16.67 ms and the total time over budget. The first second counts. Use `-walk-cpu-profile delivery.pprof` in a separate run in place of the report.
+
+With a renderer that exposes the submission probe, add `-walk-trace host` or `-walk-trace gpu` to the report command. The host trace includes thread CPU time and runnable wait on Linux when available. The GPU trace collects pass timings and can affect frame pacing. Use runs without tracing to compare FPS.
+
+In a walk report, `Frame` counts extracted frames and `Trace.Packet` is the engine frame ID. If an update reuses the previous packet, the interval still counts toward FPS. The reused presentation has no new extraction trace, and ambiguous GPU samples are omitted. The next extraction resumes tracing with its own packet ID.
+
+On shutdown a final draw can replay the last packet after the last presentation was already observed. The report keeps the original CPU timestamps only if the recorded draw finished before that replay. In that case `Trace.Replayed` is true and the GPU result stays unset.
+
+With a window plugin that supports the draw limiter probe, `Trace.LimiterValid` indicates that the wait was measured. `Trace.LimiterNS` is part of `Trace.AfterSubmitNS` and includes time descheduled inside the frame limiter. Subtract it to inspect the rest of the post-submission callback. A missing measurement is different from a measured zero.
+
+## GPU visibility
+
+Use `-gpu-culling shadows` to compact large batches of shadow casters on the GPU and issue indirect draws. Small draws and devices without the required compute support keep their usual path. This experiment defaults to `off` because the additional dispatches increased frame times on the delivery route.
+
+Use `-gpu-culling off` as the control for the same walk. The other modes are `camera` for adaptive camera visibility and `both` for camera and shadow visibility. Camera LOD changes can invalidate cached shadow pages. Keep the view, light, resolution, frame cap and duration identical when comparing modes. These switches leave light clusters, water, shadow resolution and antialiasing alone.
+
+Timed walks and profiled captures report GPU work without reading counters back from the device. Each candidate-layer pair represents one shadow caster submitted for testing against one layer. The count includes objects rejected by the shader.
 
 ## Time of day
 
@@ -345,9 +403,10 @@ For the motion studies, replace `-view bay -timelapse` and the frame count with 
 
 ## Art and geometry
 
-- The [art collection](game/art/quay/README.md) contains seventy-nine meshes from seventy-seven Meshy models. [lemon.go](game/lemon.go) anchors the potted lemon tree at the street corner and keeps the planter still in the wind. [gelato.go](game/gelato.go) sets the cart beside the church stairs. The striped parasol shelters the counter from rain, and the wind bends the scalloped hem. The cart yields to a palm bed placed there in a custom stage. [ceramics.go](game/ceramics.go) places the jug, plate and rooster on a brass easel and wooden plinths and reuses the jug on the sitting room sill. The bakery, bicycle and fruit stall use eight stock models and the orange shared with the tricycle. [produce.go](game/produce.go) fits eight pieces of fruit on the upper shelf and shares one atlas between the enamel labels. [bookshop.go](game/bookshop.go) shares three models between two single-pane displays and places the atlases on walnut map drawers. [cormorant.go](game/cormorant.go) sets up the fishing bag and the bird on the skiff. [florist_bench.go](game/florist_bench.go) fits the five outdoor models to the bench and pavement. [orchids.go](game/orchids.go) centres three potted orchids on turned wooden stands behind the glass. [orchidfinish](studio/orchidfinish) rebuilds their 16 blooms before baking and packs the petal veins, speckles and throat colours into each plant’s material. [hydrangea.go](game/hydrangea.go) attaches folded sepals to the imported plant. [rain_cover.go](game/rain_cover.go) samples the meshes of the florist’s display and the scooter so raindrops can land between the props. [scooter.go](game/scooter.go) places the scooter, helmet and suitcase as a group and samples their top surfaces for rain when loading the scene. [cafe.go](game/cafe.go) places seven of them at the café. The window and the two place settings share a single coffee mesh and a pastry mesh. [rain_cover.go](game/rain_cover.go) samples the leaves, petals and vase above the tabletop when loading the café. The other twelve appear on the quay. [lantern.go](game/lantern.go) locates the storm lantern on the keg, masks the glow to its frosted globe and links its light to the daylight cycle. [citrus.go](game/citrus.go) shares the imported leafy orange between the tricycle and the fruit stall. A lower-cost dimpled mesh fills the rest of each tray. [trap.go](game/trap.go) builds the cane pot, funnel netting, bindings and floats. [cargo.go](game/cargo.go) stacks two slatted boxes under each display, hangs the lifebuoy on a bronze hook and seats the gull on the post cap. The loads share their placements with walking and rain checks. A custom stage can move a palm bed into a load’s footprint to hide that load.
+- The [art collection](game/art/quay/README.md) contains eighty-six meshes from eighty-four Meshy models. [lemon.go](game/lemon.go) anchors the potted lemon tree at the street corner and keeps the planter still in the wind. [gelato.go](game/gelato.go) sets the cart beside the church stairs. The striped parasol shelters the counter from rain, and the wind bends the scalloped hem. The cart yields to a palm bed placed there in a custom stage. [ceramics.go](game/ceramics.go) places the jug, plate and rooster on a brass easel and wooden plinths and reuses the jug on the sitting room sill. The bakery, bicycle and fruit stall use eight stock models and the orange shared with the tricycle. [produce.go](game/produce.go) fits eight pieces of fruit on the upper shelf and shares one atlas between the enamel labels. [bookshop.go](game/bookshop.go) shares three models between two single-pane displays and places the atlases on walnut map drawers. [cormorant.go](game/cormorant.go) sets up the fishing bag and the bird on the skiff. [florist_bench.go](game/florist_bench.go) fits the five outdoor models to the bench and pavement. [orchids.go](game/orchids.go) centres three potted orchids on turned wooden stands behind the glass. [orchidfinish](studio/orchidfinish) rebuilds their 16 blooms before baking and packs the petal veins, speckles and throat colours into each plant’s material. [hydrangea.go](game/hydrangea.go) attaches folded sepals to the imported plant. [rain_cover.go](game/rain_cover.go) samples the meshes of the florist’s display and the scooter so raindrops can land between the props. [scooter.go](game/scooter.go) places the scooter, helmet and suitcase as a group and samples their top surfaces for rain when loading the scene. [cafe.go](game/cafe.go) places seven of them at the café. The window and the two place settings share a single coffee mesh and a pastry mesh. [rain_cover.go](game/rain_cover.go) samples the leaves, petals and vase above the tabletop when loading the café. The other twelve appear on the quay. [lantern.go](game/lantern.go) locates the storm lantern on the keg, masks the glow to its frosted globe and links its light to the daylight cycle. [citrus.go](game/citrus.go) shares the imported leafy orange between the tricycle and the fruit stall. A lower-cost dimpled mesh fills the rest of each tray. [trap.go](game/trap.go) builds the cane pot, funnel netting, bindings and floats. [cargo.go](game/cargo.go) stacks two slatted boxes under each display, hangs the lifebuoy on a bronze hook and seats the gull on the post cap. The loads share their placements with walking and rain checks. A custom stage can move a palm bed into a load’s footprint to hide that load.
 - The [surface scans](game/art/scans/README.md) provide separate 2K albedo, roughness, normal and height maps for stone paving, weathered timber and rock. Use `-painted` to compare with the earlier materials.
 - The [art directory](game/art) also holds eight original AI-generated PNGs embedded at build time. [materials.go](game/materials.go) isolates the four panels of each atlas before generating mipmaps, keeps source resolution and preserves foliage coverage. It derives height, normal and roughness maps from the paving and material samples. These approximate relief from brightness.
+- [grade.go](game/grade.go) builds the crowned street and gutters. The camera and rain follow the same surface, with smooth camera motion over the individual steps.
 - [paving.go](game/paving.go) lays out the basalt and limestone wave in twelve sections on each side of the lane. The tesserae and flagstones use `surfaces.Paving` and share the rock scan with the coastal cliffs. The distant mesh keeps the pattern and drops the bevels.
 - The `garden` camera faces the bookshop planters. [nursery.go](game/nursery.go) models split-leaf monstera, bougainvillea, ribbon plants and two lengths of pothos. The plants share one mesh per variety. [venation.go](game/venation.go) uses the second UV set for pigmentation, veins and openings so the first can still drive wind. [pottery.go](game/pottery.go) keeps the recessed soil and terracotta still when you brush a plant.
 - In high quality, [garden.go](game/garden.go) places 21 planters in the village. Blue-and-white faience carries a thin glaze and the terracotta has a rough surface. Only the foliage moves in the wind. Eight soft contact shadows sit on the square paving and chapel landing. The four fixed close-ups use shallow focus. Walking keeps the scene sharp. Use `-enhanced=false` to keep the simpler nursery pots.
@@ -378,3 +437,21 @@ For the motion studies, replace `-view bay -timelapse` and the frame count with 
 - To record the market route, replace `-frames 720` with `-view market -frames 1080` in the streaming command and use `market.mp4` as the output filename. The camera uses the same proximity trigger as interactive play.
 - For an eight-second approach to the quay, replace `-frames 720` in the streaming command with `-view quay -frames 480` and use `quay.mp4` as the output filename.
 - For a stationary view of the boats and the moving reflections from the water's edge, use `-view bay -frames 480` and `bay.mp4`.
+
+## Enseada shoreline
+
+[Beach geometry](game/cove.go) joins the existing terraces to the water. [Sand](game/sand.go) combines two CC0 scans at load time. [Contacts](game/footprints.go) apply independent steps and a keel furrow through the renderer's trail field. The active ground covers the two walkable strips of beach. A fixed 39 m field with 2048 cells per side keeps the impressions in place even when the camera visits the hill. Displacement requires desktop compute. The prints persist until reset or exit.
+
+The renderer handles the transparent surface, the displacement of the water around the hulls and the refracted sunlight on the sand. The game supplies the depth and the position of each boat.
+
+A continuous sand shelf now slopes under the moorings. The skiff, its lines, the flight path and the close cameras follow the new berth. The moving yacht takes a shallower turn offshore. The surface shader refracts the lit sand and rocks using the depth and colour of the opaque scene. It rejects foreground and off-screen samples. The forward blend remains available when the snapshot cannot supply the background.
+
+Harbor selects `OceanConfig.ShoreBreak`. Eight dispersive bands carry traveling packets. Each packet changes height and phase smoothly along the incoming ray and across its crest. The group travels at half the phase speed offshore. The extra travel time over the shallow shelf brings the group and crest speeds closer together. Crests lean forward and steepen over the sand. Foam depends on local depth, compression and which way the face points. Both buoyancy queries and the compute shader use the same shoaling profile. A half-metre depth grid includes the relief of the inshore rocks projected at 12.5 cm spacing. `TestBeachReef` checks the relief, sand clearance and navigation gap. The companion renderer test `TestShoreSwells` samples the displaced surface for thirty simulated seconds.
+
+Interactive play chooses a new sea seed at startup and prints it on stderr. Use `-sea-seed 0` to replay the default capture or supply a 64-bit integer to repeat any run. The seed controls wave directions, wavelengths, phases, packet amplitudes and wind lulls. The camera shortcut `0` includes a stationary side view. Use `-view ondas -hour 15.88` for that angle, `-view costao -hour 10.31` for impacts or `-view recife -hour 15.56` for a view from above. The solver approximates breaking with an asymmetric surface and depth-dependent foam. It cannot resolve a curling lip or individual fluid volumes.
+
+[Rock impacts](game/breakers.go) close both faces of each emergent cell in the horizontal catchment. The wave field combines the first arrival around the obstacle with a damped reflection from its exposed faces. A rising crest drives short aerated sheets, with a travel delay from the sample point to the lip. The moving edge falls under gravity, and [the spray shader](game/spray.wgsl) breaks the sheet into filaments. `TestBeachImpact` runs the actual reef and sea for six seconds before checking that a calm interval clears the spray.
+
+The foreshore uses the CC0 [Seaside Rock](https://polyhaven.com/a/seaside_rock) scan across all three Meshy rock models. Its scale follows world coordinates, with a damp band around the waterline.
+
+Refracted sunlight modulates direct sun on the receiving geometry using the principal curvature of 24 short waves travelling at different speeds. Only materials with `OceanCaustics` enabled receive the effect. The pattern depends on the sun direction, the water column and the simulation clock. `TestBeachLightAndGrade` checks that the sand itself darkens with depth and that the middle of the bay has no steep side wall.

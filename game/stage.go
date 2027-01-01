@@ -63,7 +63,7 @@ func (s sceneOptions) graphics(aa string, af int, gi bool) render.Config {
 }
 
 func (s *harbor) oceanConfig() render.OceanConfig {
-	c := render.OceanConfig{Workers: 6, Grid: 136, Radius: 180, Amplitude: .151, WindAngle: 1.28, ReflectionSize: 1024}
+	c := render.OceanConfig{ShoreBreak: true, ShoreSeed: s.seaSeed, Workers: 6, Grid: 136, Radius: 180, Amplitude: .151, WindAngle: 1.28, ReflectionSize: 1024}
 	if s.enhanced {
 		c.Grid, c.ReflectionSize = 176, 1536
 	}
@@ -105,6 +105,7 @@ func (s *harbor) palmBase(i int) vec {
 func (s *harbor) cameraView(eye, forward vec) (vec, mgl32.Mat4) {
 	if s.cinematic && s.stage != nil {
 		shot := s.stage.Camera.Sample(s.seconds)
+		shot.Eye[1] += streetLift(shot.Eye[0], shot.Eye[2], true)
 		return shot.Eye, shot.View()
 	}
 	return eye, mgl32.LookAtV(eye, eye.Add(forward), vec{0, 1, 0})

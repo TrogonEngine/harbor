@@ -32,10 +32,18 @@ func TestPromenadePaving(t *testing.T) {
 		h.objects = nil
 		h.paveWalk(side, sign)
 		count := 0
-		edge := float32(-2.5) - walkLength/2
+		edge := walkStart
+		flights := 0
 		for _, o := range h.objects {
 			if o.Material != h.limestone {
 				continue
+			}
+			if flights < len(streetFlights) && mgl32.Abs(edge-streetFlights[flights].start) < .0001 {
+				edge = streetFlights[flights].end
+				flights++
+			}
+			if mgl32.Abs(o.Transform[13]-mortarY-4*walkRise*float32(flights)) > .00001 {
+				t.Fatal("pavers on wrong landing", count)
 			}
 			for _, x := range []float32{0, walkWidth} {
 				a := o.Transform.Mul4x1(vec{x, 0, -sign * waveLength / 2}.Vec4(1))
@@ -43,10 +51,10 @@ func TestPromenadePaving(t *testing.T) {
 					t.Fatal("gap at section boundary", side, count, a)
 				}
 			}
-			edge += waveLength
+			edge = o.Transform.Mul4x1(vec{0, 0, sign * waveLength / 2}.Vec4(1))[2]
 			count++
 		}
-		if count != walkSections {
+		if flights != len(streetFlights) || mgl32.Abs(edge-walkEnd) > .0001 || count != 11 {
 			t.Fatal("incomplete pavement", side, count)
 		}
 	}

@@ -21,7 +21,7 @@ func (s *harbor) quay() {
 		s.box(s.slate, cream.Mul(tint), vec{.75*float32(i) - 5.625, .018, -18.991}, vec{.369, .043, .223})
 	}
 	for _, side := range []float32{-1, 1} {
-		s.seawall(side)
+		s.shoreLamps(side)
 		// Each rope spans the outer posts, leaving the landing clear.
 		s.add(s.line, s.weave, cream, vec{1.5 * postSpacing * side, .556, postZ}, white, mgl32.Ident4())
 		for j := 1; j <= 2; j++ {
@@ -45,42 +45,17 @@ func (s *harbor) quay() {
 	}
 }
 
-// The boat camera can see behind the end houses. Continue the stone
-// foundation below them and turn its coping around the harbour entrance.
-func (s *harbor) seawall(side float32) {
-	at := func(x, y, z float32) vec { return vec{x * side, y, z} }
-	s.box(s.slate, vec{.53, .5, .44}, at(8.47, -.75, -3.51), vec{3.14, .742, 14.80})
-	s.box(s.slate, timber, at(8.79, .011, -16.79), vec{2.81, .043, 1.61})
-	for i := range 8 {
-		x := 6.354 + .748*float32(i)
-		s.box(s.wall, cream.Mul(.53+.042*float32(i*5%4)), at(x, -.15, -18.398), vec{.37, .19, .206})
-		s.box(s.slate, cream.Mul(.72), at(x, .068, -18.379), vec{.371, .047, .274})
-	}
-	// The outside of the breakwater is uncut granite. Keep the inside
-	// of the landing clear of both rocks and the ladder.
-	rng := rand.New(rand.NewPCG(41, uint64(7+side)))
-	for j := range 26 {
-		z := -18.44 + float32(j)*1.07
-		k := .73 + .84*rng.Float32()
-		c := vec{.31, .322, .30}.Mul(.75 + .38*rng.Float32())
-		s.add(s.outcrop, s.slate, c, at(11.94+.46*rng.Float32(), -.41, z), vec{1.07 * k, .63 * k, k}, mgl32.HomogRotate3DY(rng.Float32()*6))
-	}
-	for _, x := range []float32{7.72, 8.14} {
-		s.rod(at(x, -.92, -18.87), at(x, .34, -18.87), .024, s.zinc, timber)
-		s.rod(at(x, .34, -18.87), at(x, .34, -18.44), .024, s.zinc, timber)
-		s.rod(at(x, .34, -18.44), at(x, .096, -18.44), .024, s.zinc, timber)
-	}
-	for i := range 5 {
-		y := .006 - .22*float32(i)
-		s.rod(at(7.72, y, -18.87), at(8.14, y, -18.87), .021, s.zinc, timber)
-	}
-	// Mount warm lamps over the edge so the light reaches the water
-	// without a second source buried beneath the quay.
-	for _, x := range []float32{6.27, 10.81} {
-		p := at(x, 1.23, -18.68)
-		s.rod(at(x, .03, -18.42), at(x, 1.58, -18.42), .047, s.brass, iron)
-		s.rod(at(x, 1.53, -18.41), at(x, 1.53, -18.68), .03, s.bronze, timber)
-		s.rod(at(x, 1.53, -18.68), at(x, 1.39, -18.68), .025, s.bronze, timber)
+// The road ends at the beach. Keep the lights beside the path, with
+// their bases seated on the nearest surface instead of a side wall.
+func (s *harbor) shoreLamps(side float32) {
+	for _, site := range [][2]float32{{6.27, -18.42}, {10.14, -16.08}} {
+		x, z := site[0]*side, site[1]
+		base := max(-.16, s.seabed(x, z)-.062)
+		at := func(y, dz float32) vec { return vec{x, y + base, z + dz} }
+		p := at(1.23, -.26)
+		s.rod(at(.03, 0), at(1.58, 0), .047, s.brass, iron)
+		s.rod(at(1.53, .01), at(1.53, -.26), .03, s.bronze, timber)
+		s.rod(at(1.53, -.26), at(1.39, -.26), .025, s.bronze, timber)
 		s.add(s.hood, s.bronze, timber, p, white.Mul(1.26), mgl32.Ident4())
 		s.add(s.guard, s.cageMetal, white, p, white.Mul(1.26), mgl32.Ident4())
 		s.add(s.diffuser, s.opal, white, p, white.Mul(1.26), mgl32.Ident4())
@@ -92,17 +67,30 @@ func (s *harbor) waterfront() {
 	first := len(s.objects)
 	s.quay()
 	s.placeCargo()
+	// Close the deep bay below the eroded shelves. Fog and other
+	// depth-based passes must see the bed, not the sky at mesh edges.
+	if s.strand != 0 {
+		s.box(s.stone, vec{.087, .124, .117}, vec{0, seaLevel - 4.18, -34}, vec{170, .04, 170})
+	}
 	for _, part := range s.coast {
 		s.add(part, s.cliff, white, vec{0, 0, coastZ}, white, mgl32.Ident4())
+	}
+	if s.softBeach != 0 {
+		s.add(s.softBeach, s.softMaterial, white, vec{0, 0, coastZ}, white, mgl32.Ident4())
+	}
+	if s.strand != 0 {
+		s.add(s.strand, s.sand, white, vec{0, 0, coastZ}, white, mgl32.Ident4())
 	}
 	for _, trees := range s.groves {
 		s.add(trees, s.plants[2], white, vec{0, 0, coastZ}, white, mgl32.Ident4())
 	}
 	s.objects = append(s.objects, s.tropical...)
 	s.shore()
+	s.beachRocks()
+	s.beachCanoe()
 	s.moorSkiff()
 	for j, x := range []float32{1.68, -7.08} {
-		z := float32(-31 - 16*j)
+		z := float32(-33 - 14*j)
 		if j == 0 && s.stage != nil {
 			x, z = s.stage.Mooring[0], s.stage.Mooring[2]
 		}
