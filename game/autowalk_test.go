@@ -132,3 +132,27 @@ func TestTerraceWalk(t *testing.T) {
 		t.Fatal("tour ended away from terrace", old, look)
 	}
 }
+
+func TestAutoWalkLoop(t *testing.T) {
+	var h harbor
+	if err := h.startWalk("delivery"); err != nil {
+		t.Fatal(err)
+	}
+	h.auto.loop = true
+	route := routes["delivery"]
+	for leg := range 4 {
+		for i := range route.ticks {
+			tick, half := i, float32(i)+.5
+			if leg%2 == 1 {
+				tick, half = route.ticks-i, float32(route.ticks)-half
+			}
+			if h.auto.pose == nil || (viewpoint{h.x, h.z, h.yaw, h.tilt}) != route.pose(float32(tick)/float32(route.ticks)) || h.auto.sample(.5) != route.pose(half/float32(route.ticks)) {
+				t.Fatalf("leg %d step %d diverged from route", leg, i)
+			}
+			h.walk(&core.InputSnapshot{})
+		}
+	}
+	if err := h.startWalk("lane"); err != nil || h.auto.loop || h.auto.reverse {
+		t.Fatal("loop state leaked into another walk", err)
+	}
+}

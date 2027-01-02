@@ -117,11 +117,16 @@ func ascentPose(t float32) viewpoint {
 
 type autoWalk struct {
 	walkRoute
-	tick int
+	tick          int
+	loop, reverse bool
 }
 
 func (a autoWalk) sample(alpha float32) viewpoint {
-	return a.pose((float32(a.tick) + alpha) / float32(a.ticks))
+	tick := float32(a.tick) + alpha
+	if a.reverse {
+		tick = float32(a.ticks) - tick
+	}
+	return a.pose(tick / float32(a.ticks))
 }
 
 func (s *harbor) place(v viewpoint) {

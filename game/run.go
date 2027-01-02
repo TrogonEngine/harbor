@@ -371,7 +371,13 @@ func (s *harbor) walk(in *core.InputSnapshot) {
 		s.auto.tick++
 		s.place(s.auto.sample(0))
 		if s.auto.tick == s.auto.ticks {
-			s.auto = autoWalk{}
+			if s.auto.loop {
+				// Start the return leg at the same pose, including interpolation.
+				s.auto.tick = 0
+				s.auto.reverse = !s.auto.reverse
+			} else {
+				s.auto = autoWalk{}
+			}
 		}
 	} else {
 		sn, cs := math.Sincos(float64(s.yaw))
@@ -699,6 +705,7 @@ func Run() error {
 	walkTrace := flag.String("walk-trace", "", "add diagnostic host or gpu timings to -walk-report using the live renderer")
 	walkCPU := flag.String("walk-cpu-profile", "", "write a separate diagnostic CPU profile during timed play")
 	gcDelay := flag.Duration("gc-window", 0, "defer percentage-based GC after Vulkan warmup for up to 30s, with a memory limit")
+	loopWalk := flag.Bool("walk-loop", false, "repeat -autowalk by retracing the route at each endpoint")
 	autowalk := flag.Bool("autowalk", false, "walk the lane, market, ferns, ascent, delivery, postcard, sobrados, galerias, subida, orla or pegadas route once in the window")
 	calm := flag.Bool("calm", false, "start with no local wind on sails and trees")
 	dry := flag.Bool("dry", false, "start without rain or standing water")
@@ -758,6 +765,9 @@ func Run() error {
 	}
 	if *gcDelay < 0 || *gcDelay > maxGCWindow || (*gcDelay > 0 && *out != "") {
 		return fmt.Errorf("-gc-window needs a window and a duration between 0 and %s", maxGCWindow)
+	}
+	if *loopWalk && !*autowalk {
+		return fmt.Errorf("-walk-loop requires -autowalk")
 	}
 	if *autowalk && *out != "" {
 		return fmt.Errorf("-autowalk is for a live window, captures already follow the selected route")
@@ -848,6 +858,7 @@ func Run() error {
 		if err := s.startWalk(*view); err != nil {
 			return err
 		}
+		s.auto.loop = *loopWalk
 	}
 	draw := render.NewPlugin(cfg)
 	app := core.NewApp(win, wgpu.NewPlugin(wgpu.Config{}), draw, s)
