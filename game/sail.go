@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
 )
 
 // Fourteen intervals put each of the seven panels on two rows of the

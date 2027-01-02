@@ -12,8 +12,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/trogonengine/trogon/assets/pak"
-	"github.com/trogonengine/trogon/core/contracts/assets"
+	"github.com/trogonengine/trogon/content/assets/pak"
+	"github.com/trogonengine/trogon/foundation/core/contracts/assets"
 )
 
 func fixture(t *testing.T) fstest.MapFS {

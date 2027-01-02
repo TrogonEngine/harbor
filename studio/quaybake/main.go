@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/trogonengine/trogon/assets/bake"
-	"github.com/trogonengine/trogon/core/contracts/assets"
+	"github.com/trogonengine/trogon/content/assets/bake"
+	"github.com/trogonengine/trogon/foundation/core/contracts/assets"
 )
 
 type model struct {

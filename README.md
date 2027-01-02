@@ -230,6 +230,16 @@ go test ./harbor/... ./harbor/studio/...
 go run ./harbor/cmd/harborcheck -player ./unpacked/Harbor -out ./captures
 ```
 
+To test Harbor and Studio with the pinned SDK and check the saved scene without opening a window, run these commands from the Harbor repository with Trogon Go on your PATH.
+
+```sh
+GOWORK=off CGO_ENABLED=0 go test -short ./...
+GOWORK=off CGO_ENABLED=0 go -C studio test -short ./...
+out=$(mktemp -d)
+GOWORK=off CGO_ENABLED=0 go -C studio run . -export "$out/harbor.stage.json"
+GOWORK=off CGO_ENABLED=0 go run . -stage "$out/harbor.stage.json" -check-stage
+```
+
 ## Release
 
 Push a tag such as `v0.1.0` to publish Linux and Windows archives and installers on its GitHub release. To build the same files locally, commit your changes and run this from the repository, with the SDK checkout beside it.

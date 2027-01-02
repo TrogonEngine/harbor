@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/graphics/render"
 )
 
 // Each sample belongs to one thread. Linux scheduler counters cover only

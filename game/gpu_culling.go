@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/graphics/render"
 )
 
 // Camera LOD changes can invalidate the shadow page cache. Allow each

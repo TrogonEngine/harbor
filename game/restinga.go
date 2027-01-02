@@ -2,8 +2,8 @@ package game
 
 import (
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/graphics/render"
 )
 
 // Keep the coconut palms in loose, uneven stands. The broad crowns

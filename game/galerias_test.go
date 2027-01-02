@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
 )
 
 // Check the visible direction of each hand from both ends of the street.

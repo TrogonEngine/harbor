@@ -6,9 +6,9 @@ import (
 	"image/draw"
 	"image/png"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/render"
-	"github.com/trogonengine/trogon/render/surfaces"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/graphics/render"
+	"github.com/trogonengine/trogon/graphics/render/scene/surfaces"
 )
 
 func paintedPanel(r *render.Renderer, name string, size int, glow float32) (gfx.MaterialID, error) {

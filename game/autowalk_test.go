@@ -4,9 +4,9 @@ import (
 	"math"
 	"testing"
 
-	"github.com/trogonengine/trogon/core"
-	"github.com/trogonengine/trogon/core/contracts/platform"
-	"github.com/trogonengine/trogon/render/surfaces"
+	"github.com/trogonengine/trogon/foundation/core"
+	"github.com/trogonengine/trogon/foundation/core/contracts/platform"
+	"github.com/trogonengine/trogon/graphics/render/scene/surfaces"
 )
 
 func TestAutoWalk(t *testing.T) {

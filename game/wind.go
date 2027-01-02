@@ -5,11 +5,11 @@ import (
 	"math/rand/v2"
 
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/core/contracts/weather"
-	"github.com/trogonengine/trogon/physics/marine"
-	"github.com/trogonengine/trogon/render"
-	"github.com/trogonengine/trogon/render/dynamicgi/windfield"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/weather"
+	"github.com/trogonengine/trogon/graphics/render"
+	"github.com/trogonengine/trogon/graphics/render/lighting/dynamicgi/windfield"
+	"github.com/trogonengine/trogon/simulation/physics/marine"
 )
 
 func (s *harbor) startWind(calm bool) {

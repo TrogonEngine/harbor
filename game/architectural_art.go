@@ -2,8 +2,8 @@ package game
 
 import (
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/trogon/core/contracts/assets"
-	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/foundation/core/contracts/assets"
+	"github.com/trogonengine/trogon/graphics/render"
 )
 
 // The Meshy exports have their carved face towards local +Z. Register

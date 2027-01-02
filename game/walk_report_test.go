@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/trogonengine/trogon/render/window"
+	"github.com/trogonengine/trogon/graphics/render/window"
 )
 
 func TestWalkReport(t *testing.T) {

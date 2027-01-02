@@ -6,7 +6,7 @@ require (
 	github.com/go-gl/mathgl v1.2.0
 	github.com/qmuntal/gltf v0.29.0
 	github.com/trogonengine/harbor v0.0.0
-	github.com/trogonengine/trogon v0.7.2-0.20261231130017-d233d4d954ba
+	github.com/trogonengine/trogon v0.8.1-0.20270102144304-8376208ca2f9
 	golang.org/x/image v0.45.0
 )
 
@@ -19,13 +19,10 @@ require (
 	github.com/jfreymuth/oggvorbis v1.0.6 // indirect
 	github.com/klauspost/compress v1.20.0 // indirect
 	github.com/mlange-42/ark v0.8.3 // indirect
-	github.com/trogonengine/audio v0.2.0-native.1 // indirect
 	github.com/trogonengine/canvas v0.1.2-0.20261224125631-afc80b66bdf4 // indirect
 	github.com/trogonengine/gpu v0.2.0-native.1 // indirect
 	github.com/trogonengine/platform v0.57.0-native.1 // indirect
 	github.com/trogonengine/shader v0.22.9-0.20261224184219-0667a3184d7b // indirect
-	github.com/trogonengine/ui v0.0.0-20261224181037-f2d3c7070044 // indirect
-	github.com/trogonengine/ui/style v0.0.0-20261224003109-4bb281aba238 // indirect
 	golang.org/x/mod v0.38.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect
 	golang.org/x/text v0.41.0 // indirect

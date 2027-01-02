@@ -3,10 +3,10 @@ package game
 import (
 	"math"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/render"
-	"github.com/trogonengine/trogon/render/landform"
-	"github.com/trogonengine/trogon/render/surfaces"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/graphics/render"
+	"github.com/trogonengine/trogon/graphics/render/scene/landform"
+	"github.com/trogonengine/trogon/graphics/render/scene/surfaces"
 )
 
 // Keep the mesh origin outside the street reflection probe.

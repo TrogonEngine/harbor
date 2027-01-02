@@ -5,11 +5,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/trogonengine/trogon/core"
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/core/contracts/platform"
-	"github.com/trogonengine/trogon/render/dynamicgi/windfield"
-	"github.com/trogonengine/trogon/render/environment"
+	"github.com/trogonengine/trogon/foundation/core"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/platform"
+	"github.com/trogonengine/trogon/graphics/render/lighting/dynamicgi/windfield"
+	"github.com/trogonengine/trogon/graphics/render/lighting/environment"
 )
 
 const (
