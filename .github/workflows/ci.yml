@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: TrogonEngine/trogon
-          ref: 8376208ca2f910427e57ef457d3bd927765094e5
+          ref: ada12c999bfc41d5da66833fa21cff40b511d2fa
           path: sdk
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -92,7 +92,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: TrogonEngine/trogon
-          ref: 8376208ca2f910427e57ef457d3bd927765094e5
+          ref: ada12c999bfc41d5da66833fa21cff40b511d2fa
           path: sdk
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
