@@ -6,7 +6,7 @@ require (
 	github.com/go-gl/mathgl v1.2.0
 	github.com/qmuntal/gltf v0.29.0
 	github.com/trogonengine/harbor v0.0.0
-	github.com/trogonengine/trogon v0.8.1-0.20270102144304-8376208ca2f9
+	github.com/trogonengine/trogon v0.8.1-0.20270102165659-ada12c999bfc
 	golang.org/x/image v0.45.0
 )
 
