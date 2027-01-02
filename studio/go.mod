@@ -20,7 +20,7 @@ require (
 	github.com/klauspost/compress v1.20.0 // indirect
 	github.com/mlange-42/ark v0.8.3 // indirect
 	github.com/trogonengine/canvas v0.1.2-0.20261224125631-afc80b66bdf4 // indirect
-	github.com/trogonengine/gpu v0.2.0-native.1 // indirect
+	github.com/trogonengine/gpu v0.2.0-native.1.0.20270102144253-8fea553e21ad // indirect
 	github.com/trogonengine/platform v0.57.0-native.1 // indirect
 	github.com/trogonengine/shader v0.22.9-0.20261224184219-0667a3184d7b // indirect
 	golang.org/x/mod v0.38.0 // indirect
