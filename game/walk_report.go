@@ -34,11 +34,27 @@ type walkInterval struct {
 
 type walkRuntime struct {
 	Cycles, AllocatedBytes, HeapBytes, LimitBytes  uint64
+	HeapGoalBytes                                  uint64
 	MarkAssistSeconds                              float64
 	DirectHandoffs, FallbackHandoffs, ShortAssists uint64
 }
 
-func sampleWalkRuntime() walkRuntime {
+// Only finite boundaries can be encoded in JSON. The outer buckets
+// extend to negative and positive infinity, as in runtime/metrics.
+type walkPauses struct {
+	BoundsSeconds []float64
+	Counts        []uint64
+}
+
+func pauseDelta(start, end *metrics.Float64Histogram) walkPauses {
+	counts := make([]uint64, len(end.Counts))
+	for i, n := range end.Counts {
+		counts[i] = n - start.Counts[i]
+	}
+	return walkPauses{end.Buckets[1 : len(end.Buckets)-1], counts}
+}
+
+func sampleWalkRuntime() (walkRuntime, *metrics.Float64Histogram) {
 	s := [...]metrics.Sample{
 		{Name: "/gc/cycles/total:gc-cycles"},
 		{Name: "/gc/heap/allocs:bytes"},
@@ -48,6 +64,8 @@ func sampleWalkRuntime() walkRuntime {
 		{Name: "/sched/trogon/locked/direct:events"},
 		{Name: "/sched/trogon/locked/fallback:events"},
 		{Name: "/gc/trogon/short-assists:events"},
+		{Name: "/gc/heap/goal:bytes"},
+		{Name: "/sched/pauses/total/gc:seconds"},
 	}
 	metrics.Read(s[:])
 	counter := func(i int) uint64 {
@@ -56,8 +74,12 @@ func sampleWalkRuntime() walkRuntime {
 		}
 		return 0 // Optional counters on a stock Go toolchain.
 	}
-	return walkRuntime{counter(0), counter(1), counter(2), counter(3),
-		s[4].Value.Float64(), counter(5), counter(6), counter(7)}
+	return walkRuntime{
+		Cycles: counter(0), AllocatedBytes: counter(1), HeapBytes: counter(2),
+		LimitBytes: counter(3), MarkAssistSeconds: s[4].Value.Float64(),
+		DirectHandoffs: counter(5), FallbackHandoffs: counter(6),
+		ShortAssists: counter(7), HeapGoalBytes: counter(8),
+	}, s[9].Value.Float64Histogram()
 }
 
 type walkReport struct {
@@ -67,10 +89,12 @@ type walkReport struct {
 	Width, Height             uint32
 	Presents                  uint64
 	Start, End                walkRuntime
+	GCPauses                  walkPauses
 	Misses, LongestStreak     int
 	ElapsedNS, ExcessNS       int64
 	Intervals                 []walkInterval
 
+	initialPauses    *metrics.Float64Histogram
 	started, stopped bool
 	trace            *walkTraceState
 	streak           int
@@ -110,7 +134,7 @@ func (p *walkReport) start() error {
 		}
 		p.profile = f
 	}
-	p.Start = sampleWalkRuntime()
+	p.Start, p.initialPauses = sampleWalkRuntime()
 	return nil
 }
 
@@ -119,7 +143,9 @@ func (p *walkReport) stop() {
 		return
 	}
 	p.stopped = true
-	p.End = sampleWalkRuntime()
+	var finalPauses *metrics.Float64Histogram
+	p.End, finalPauses = sampleWalkRuntime()
+	p.GCPauses = pauseDelta(p.initialPauses, finalPauses)
 	if p.trace != nil {
 		p.trace.stop()
 	}
