@@ -2,8 +2,11 @@ package game
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
+	"runtime/metrics"
+	"slices"
 	"testing"
 	"time"
 
@@ -49,6 +52,9 @@ func TestWalkReport(t *testing.T) {
 	if err = json.Unmarshal(data, &got); err != nil {
 		t.Fatal(err)
 	}
+	if got.Start.HeapGoalBytes == 0 || got.End.HeapGoalBytes == 0 || len(got.GCPauses.BoundsSeconds) == 0 || len(got.GCPauses.Counts) != len(got.GCPauses.BoundsSeconds)+1 {
+		t.Fatalf("missing heap goals or invalid pause histogram: %+v", got.GCPauses)
+	}
 	if got.Misses != 3 || got.LongestStreak != 2 || got.ExcessNS != 4666669 || got.Presents != 6 || len(got.Intervals) != 5 || got.Width != 1920 || got.Seed != 9 {
 		t.Fatalf("unexpected frame accounting %+v", got)
 	}
@@ -72,5 +78,15 @@ func TestWalkCPUProfile(t *testing.T) {
 	}
 	if stat, err := os.Stat(path); err != nil || stat.Size() == 0 || p.Intervals != nil {
 		t.Fatalf("expected a standalone CPU profile, got %v, %v", stat, err)
+	}
+}
+
+func TestWalkPauseDelta(t *testing.T) {
+	bounds := []float64{math.Inf(-1), 0, 0.001, math.Inf(1)}
+	start := &metrics.Float64Histogram{Buckets: bounds, Counts: []uint64{0, 12, 2}}
+	end := &metrics.Float64Histogram{Buckets: bounds, Counts: []uint64{0, 14, 3}}
+	got := pauseDelta(start, end)
+	if !slices.Equal(got.BoundsSeconds, []float64{0, 0.001}) || !slices.Equal(got.Counts, []uint64{0, 2, 1}) {
+		t.Fatalf("unexpected timed pauses: %+v", got)
 	}
 }

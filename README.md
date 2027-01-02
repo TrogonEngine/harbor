@@ -291,6 +291,8 @@ go run . -view delivery -autowalk -dry -hour 13.7 -sea-seed 0 -duration 10s \
 
 Choose a new filename for each run. The report includes time spent acquiring, drawing and presenting, the camera position, the longest streak above 16.67 ms and the total time over budget. The first second counts. Use `-walk-cpu-profile delivery.pprof` in a separate run in place of the report.
 
+`Start` and `End` include the heap size, heap goal, memory limit and cumulative CPU seconds spent assisting GC. `GCPauses.Counts` includes only GC stop-the-world pauses during the measured walk. Each entry counts pauses from the preceding boundary (inclusive) to the next boundary (exclusive) in `GCPauses.BoundsSeconds`. The first and last buckets are open-ended. A collection can cause multiple pauses. Harbor samples these metrics only at the two endpoints.
+
 With a renderer that exposes the submission probe, add `-walk-trace host` or `-walk-trace gpu` to the report command. The host trace includes thread CPU time and runnable wait on Linux when available. The GPU trace collects pass timings and can affect frame pacing. Use runs without tracing to compare FPS.
 
 In a walk report, `Frame` counts extracted frames and `Trace.Packet` is the engine frame ID. If an update reuses the previous packet, the interval still counts toward FPS. The reused presentation has no new extraction trace, and ambiguous GPU samples are omitted. The next extraction resumes tracing with its own packet ID.
