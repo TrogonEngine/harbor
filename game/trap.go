@@ -3,7 +3,7 @@ package game
 import (
 	"math"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
 )
 
 // All dimensions are in the wrapped parcel's local frame, in metres.

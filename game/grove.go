@@ -4,7 +4,7 @@ import (
 	"math"
 	"math/rand/v2"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
 )
 
 // Batch leafy shoots and trunks together in each spatial cell. Positions

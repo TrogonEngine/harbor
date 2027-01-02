@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
 )
 
 func hillsideTestModel(t *testing.T, name string) treeModel {

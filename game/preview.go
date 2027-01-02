@@ -6,11 +6,11 @@ import (
 	"os"
 
 	harborstage "github.com/trogonengine/harbor/stage"
-	"github.com/trogonengine/trogon/core"
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/core/contracts/platform"
-	"github.com/trogonengine/trogon/render"
-	"github.com/trogonengine/trogon/render/wgpu"
+	"github.com/trogonengine/trogon/foundation/core"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/platform"
+	"github.com/trogonengine/trogon/graphics/render"
+	"github.com/trogonengine/trogon/graphics/render/backend/wgpu"
 )
 
 // Preview renders an authored stage into frames borrowed from the host.

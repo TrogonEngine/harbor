@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/core/contracts/platform"
-	"github.com/trogonengine/trogon/render"
-	"github.com/trogonengine/trogon/render/window"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/platform"
+	"github.com/trogonengine/trogon/graphics/render"
+	"github.com/trogonengine/trogon/graphics/render/window"
 )
 
 func TestCaptureTiming(t *testing.T) {

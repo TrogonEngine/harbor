@@ -2,7 +2,7 @@ package game
 
 import (
 	"github.com/go-gl/mathgl/mgl32"
-	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/graphics/render"
 )
 
 // Use the same signed longitudinal parameter as boatBreadth. Both

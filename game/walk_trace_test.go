@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/graphics/render"
 )
 
 func TestWalkTraceSpan(t *testing.T) {

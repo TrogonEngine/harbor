@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
 )
 
 func TestMangoAndIpeCrowns(t *testing.T) {

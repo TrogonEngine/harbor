@@ -10,15 +10,15 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	harborstage "github.com/trogonengine/harbor/stage"
-	"github.com/trogonengine/trogon/core"
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/core/contracts/world"
-	"github.com/trogonengine/trogon/core/gameplay"
-	"github.com/trogonengine/trogon/core/store"
-	"github.com/trogonengine/trogon/editor/document"
-	"github.com/trogonengine/trogon/editor/extension"
-	"github.com/trogonengine/trogon/editor/project"
-	"github.com/trogonengine/trogon/editor/project/module"
+	"github.com/trogonengine/trogon/foundation/core"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/world"
+	"github.com/trogonengine/trogon/foundation/core/gameplay"
+	"github.com/trogonengine/trogon/foundation/core/store"
+	"github.com/trogonengine/trogon/tools/editor/extension"
+	"github.com/trogonengine/trogon/tools/editor/workspace/document"
+	"github.com/trogonengine/trogon/tools/editor/workspace/project"
+	"github.com/trogonengine/trogon/tools/editor/workspace/project/module"
 )
 
 type Plugin struct{ core.BasePlugin }

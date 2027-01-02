@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	harborstage "github.com/trogonengine/harbor/stage"
-	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/graphics/render"
 )
 
 func TestMarketCables(t *testing.T) {

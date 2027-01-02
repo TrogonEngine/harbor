@@ -3,8 +3,8 @@ package main
 import (
 	"encoding/binary"
 	"fmt"
-	"github.com/trogonengine/trogon/assets/bake/meshopt"
-	"github.com/trogonengine/trogon/core/contracts/assets"
+	"github.com/trogonengine/trogon/content/assets/bake/meshopt"
+	"github.com/trogonengine/trogon/foundation/core/contracts/assets"
 )
 
 // Thin leaf edges can move along their own boundaries. The default

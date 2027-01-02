@@ -3,9 +3,9 @@ package game
 import (
 	"testing"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
-	"github.com/trogonengine/trogon/render"
-	"github.com/trogonengine/trogon/render/null"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
+	"github.com/trogonengine/trogon/graphics/render"
+	"github.com/trogonengine/trogon/graphics/render/backend/null"
 )
 
 func TestBeachImpact(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"runtime"
 
 	"github.com/trogonengine/harbor/game"
-	"github.com/trogonengine/trogon/core"
-	"github.com/trogonengine/trogon/editor/preview"
+	"github.com/trogonengine/trogon/foundation/core"
+	"github.com/trogonengine/trogon/tools/editor/preview"
 )
 
 func main() {

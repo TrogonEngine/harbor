@@ -10,8 +10,8 @@ import (
 	"runtime/pprof"
 	"time"
 
-	"github.com/trogonengine/trogon/render"
-	"github.com/trogonengine/trogon/render/window"
+	"github.com/trogonengine/trogon/graphics/render"
+	"github.com/trogonengine/trogon/graphics/render/window"
 )
 
 // Use the same timestamps as the window timing report. Only an explicit

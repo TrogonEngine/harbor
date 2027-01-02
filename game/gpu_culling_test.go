@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/trogonengine/trogon/render"
+	"github.com/trogonengine/trogon/graphics/render"
 )
 
 func TestCullingModes(t *testing.T) {

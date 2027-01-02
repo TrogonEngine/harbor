@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/trogonengine/trogon/assets/pak"
-	"github.com/trogonengine/trogon/core/contracts/assets"
+	"github.com/trogonengine/trogon/content/assets/pak"
+	"github.com/trogonengine/trogon/foundation/core/contracts/assets"
 )
 
 var features = [...]string{"atlases", "surfaces", "coast", "garden", "market", "village", "quay"}

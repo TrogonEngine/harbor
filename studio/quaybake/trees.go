@@ -8,8 +8,8 @@ import (
 
 	"github.com/qmuntal/gltf"
 	"github.com/qmuntal/gltf/modeler"
-	"github.com/trogonengine/trogon/assets/bake"
-	"github.com/trogonengine/trogon/core/contracts/assets"
+	"github.com/trogonengine/trogon/content/assets/bake"
+	"github.com/trogonengine/trogon/foundation/core/contracts/assets"
 )
 
 func embeddedColor(data []byte) ([]byte, int, int, error) {

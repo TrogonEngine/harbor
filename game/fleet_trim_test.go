@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/trogonengine/trogon/core/contracts/gfx"
+	"github.com/trogonengine/trogon/foundation/core/contracts/gfx"
 )
 
 // Compare per-boat and fleet submission through gusts and a backwards seek.

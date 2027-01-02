@@ -12,9 +12,9 @@ import (
 	"strings"
 
 	"github.com/trogonengine/harbor/studio/authoring"
-	"github.com/trogonengine/trogon/core"
-	"github.com/trogonengine/trogon/editor/project"
-	"github.com/trogonengine/trogon/editor/studio"
+	"github.com/trogonengine/trogon/foundation/core"
+	"github.com/trogonengine/trogon/tools/editor/studio"
+	"github.com/trogonengine/trogon/tools/editor/workspace/project"
 )
 
 func main() {
